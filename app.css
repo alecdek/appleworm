@@ -563,3 +563,14 @@ html,body{max-width:100%;overflow-x:clip}
   .cal-head .btn.sm{flex:1;justify-content:center}
   .cal-head .btn{padding:7px 11px}
 }
+
+/* =====================================================================================
+   FLUIDITÉ : l'écran CRT reste (lignes + bords sombres) mais devient fixe ; plus de flou
+   derrière les panneaux ni de filtre couleur sur la carte. Ces trois effets obligeaient
+   à redessiner tout l'écran en permanence (≈ 10-15 images/s au repos → 60).
+   ===================================================================================== */
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#crt{animation:none}
+#crt .roll{display:none}
+.wrap{animation:none}
+#map .maplibregl-canvas{filter:none!important}
