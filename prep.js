@@ -151,7 +151,7 @@ function renderPrep() {
   const tasks = live(S.prep).filter(x => !x.habit), habits = live(S.prep).filter(x => x.habit);
   const dueToday = tasks.filter(x => !x.done && prepDue(x) <= t).sort((a, b) => prepDue(a).localeCompare(prepDue(b)));
   const doneToday = tasks.filter(x => x.done && x.doneOn === t);
-  const todayList = [...habits, ...dueToday, ...doneToday];
+  const todayList = [...habits, ...dueToday, ...doneToday].sort((a, b) => isDone(a) - isDone(b));   // cochées en bas (tri stable)
   const nDone = todayList.filter(isDone).length, nAll = todayList.length;
   const allDone = tasks.filter(x => x.done).length;
   // gens à relancer aujourd'hui (ou en retard) et événements du jour
