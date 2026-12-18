@@ -180,7 +180,8 @@ function renderPrep() {
       <button class="check ${done ? "on" : ""}" onclick="togglePrep('${x.id}')">${done ? "✓" : ""}</button>
       <div class="grow" onclick="prepSheet('${x.id}')"><div class="pt">${esc(x.title)}</div>
         <div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ every day</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "overdue · " : "past deadline · ") : ""}${fmtDay(due)}</span>`}
-        ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">link ↗</a>` : ""}</div></div></div>`;
+        ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">link ↗</a>` : ""}
+        ${sprintMins(x) && !done ? `<button class="tag sprint-go" onclick="event.stopPropagation();startSprint('${x.id}')">⏱ Sprint ${sprintMins(x)} min</button>` : ""}</div></div></div>`;
   };
   const relRow = p => `<div class="ptask" style="--cc:#FA114F">
       <button class="check" title="Done" onclick="relDone('${p.id}')"></button>
@@ -256,3 +257,71 @@ function savePrep() {
   upsert("prep", o); closeSheet(); toast("Saved");
 }
 if (tab === "prep") render();
+
+/* ------------------------------------------------------------------ chrono sprint
+   Les tâches qui annoncent une durée (« 10 min … ») ont un bouton ⏱ : compte à rebours plein écran,
+   écran gardé allumé, bip + vibration à la fin, tâche cochée. Survit à un rechargement (heure de fin enregistrée). */
+function sprintMins(x) { const m = /^\s*(\d+)\s*(?:min|minutes?)\b/i.exec(x.title || ""); return m ? Math.min(+m[1], 180) : 0; }   // « 10 min … » en tête du titre
+var sprintTick = 0, sprintLock = null, sprintAudio = null;   // (var : l'écran Today est dessiné avant la fin de ce fichier)
+function sprintGet() { try { return JSON.parse(localStorage.getItem(KEY + ":sprint") || "null"); } catch (e) { return null; } }
+function sprintSet(v) { v ? localStorage.setItem(KEY + ":sprint", JSON.stringify(v)) : localStorage.removeItem(KEY + ":sprint"); }
+function startSprint(id) {
+  const x = S.prep.find(p => p.id === id), m = x && sprintMins(x); if (!m) return;
+  sprintSet({id, total: m * 60e3, endAt: NOW() + m * 60e3, paused: 0});
+  sprintBeep(1, 660); showSprint();
+}
+function showSprint() {
+  const sp = sprintGet(); if (!sp) return;
+  let el = $("#sprint");
+  if (!el) { el = document.createElement("div"); el.id = "sprint"; document.body.appendChild(el); }
+  const x = S.prep.find(p => p.id === sp.id) || {title: "Sprint"};
+  el.innerHTML = `<div class="sp-box">
+    <div class="sp-k">⏱ Sprint</div><div class="sp-t">${esc(x.title)}</div>
+    <div class="sp-time num" id="sp-time"></div>
+    <div class="sp-bar"><i id="sp-bar"></i></div>
+    <div class="sp-btns" id="sp-btns"></div></div>`;
+  el.classList.add("on");
+  try { navigator.wakeLock?.request("screen").then(l => sprintLock = l).catch(() => {}); } catch (e) {}
+  clearInterval(sprintTick); sprintTick = setInterval(sprintDraw, 250); sprintDraw();
+}
+function sprintDraw() {
+  const sp = sprintGet(); if (!sp) return closeSprint();
+  const left = sp.paused || Math.max(0, sp.endAt - NOW()), done = !sp.paused && left <= 0;
+  const s = Math.ceil(left / 1000);
+  $("#sp-time").textContent = done ? "TIME!" : `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  $("#sp-bar").style.width = (100 * (1 - left / sp.total)).toFixed(1) + "%";
+  $("#sprint").classList.toggle("done", done);
+  const btns = done ? `<button class="btn" onclick="sprintMore()">＋5 min</button><button class="btn primary" onclick="closeSprint()">Done ✓</button>`
+    : `<button class="btn" onclick="sprintPause()">${sp.paused ? "▶ Resume" : "⏸ Pause"}</button><button class="btn" onclick="sprintMore()">＋5 min</button><button class="btn danger" onclick="stopSprint()">Stop</button>`;
+  if ($("#sp-btns").dataset.k !== btns) { $("#sp-btns").innerHTML = btns; $("#sp-btns").dataset.k = btns; }
+  if (done && !sp.rang) {   // fin : bip, vibration, tâche cochée
+    sprintSet({...sp, rang: 1}); sprintBeep(3, 880); navigator.vibrate?.([300, 120, 300, 120, 500]);
+    const x = S.prep.find(p => p.id === sp.id); if (x && !isDone(x)) togglePrep(x.id); else toast("Sprint done 🔥");
+  }
+}
+function sprintPause() {
+  const sp = sprintGet(); if (!sp) return;
+  sprintSet(sp.paused ? {...sp, endAt: NOW() + sp.paused, paused: 0} : {...sp, paused: Math.max(1000, sp.endAt - NOW())}); sprintDraw();
+}
+function sprintMore() {
+  const sp = sprintGet(); if (!sp) return;
+  const left = sp.paused || Math.max(0, sp.endAt - NOW());
+  sprintSet({...sp, total: sp.total + 5 * 60e3, endAt: NOW() + left + 5 * 60e3, paused: sp.paused ? left + 5 * 60e3 : 0, rang: 0}); sprintDraw();
+}
+function stopSprint() { if (confirm("Stop this sprint?")) closeSprint(); }
+function closeSprint() {
+  sprintSet(null); clearInterval(sprintTick); $("#sprint")?.classList.remove("on");
+  try { sprintLock?.release(); } catch (e) {} sprintLock = null; render();
+}
+function sprintBeep(n, f) {
+  try {
+    sprintAudio = sprintAudio || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) {
+      const o = sprintAudio.createOscillator(), g = sprintAudio.createGain(), t0 = sprintAudio.currentTime + i * 0.28;
+      o.frequency.value = f; o.type = "square"; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2); o.connect(g).connect(sprintAudio.destination); o.start(t0); o.stop(t0 + 0.22);
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sprintGet()) showSprint(); });
+setTimeout(() => { if (sprintGet()) showSprint(); }, 300);   // chrono en cours avant la fermeture de l'appli

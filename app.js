@@ -1111,7 +1111,7 @@ function tickCountdown() {
   if (!lbl) { el.hidden = true; return; }
   el.hidden = false;
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
-  el.innerHTML = `<span class="cd-l">${lbl === "Takeoff in" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b>${d}</b><small>d</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
+  el.innerHTML = `<span class="cd-l">${lbl === "Takeoff in" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b style="--n:${String(d).length}">${d}</b><small>d</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
 }
 setInterval(tickCountdown, 1000);
 
