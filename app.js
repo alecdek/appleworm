@@ -27,7 +27,7 @@ const CATS = [
   {id: "tel", n: "Tél. & abos", e: "📱", c: "#64D2FF"}, {id: "autre", n: "Autre", e: "✨", c: "#a1a1a6"}];
 const KINDS = {
   contact: {n: "Contact", e: "👤", c: "#19F0E8"}, logement: {n: "Logement", e: "🏠", c: "#C6FF00"},
-  lieu: {n: "Lieu", pl: "Lieux", e: "⭐", c: "#FF2E88"}, event: {n: "Événement", e: "📅", c: "#FFE600"}};
+  event: {n: "Événement", e: "📅", c: "#FFE600"}};
 const LOG_STATUS = ["À voir", "Contacté", "Visite prévue", "Visité", "Dossier envoyé", "Retenu ✓", "Refusé / pris"];
 const P_STATUS = [
   {id: "todo", n: "À contacter", c: "#0A84FF"}, {id: "sent", n: "Contacté·e", c: "#FF9F0A"},
@@ -55,6 +55,7 @@ function defaults() {
     settings: {updated: 0, start: "2027-01-24", end: "2027-04-23", total: 15000, cur: "USD", home: "EUR", rate: 0.92, rateAuto: true, rateDate: ""}};
 }
 let S = load();
+S.places.forEach(p => { if (p.kind === "lieu") p.kind = "contact"; });   // l'ancien type « Lieu » n'existe plus
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return {...defaults(), ...d, settings: {...defaults().settings, ...d.settings}}; } catch (e) {}
   return defaults();
@@ -95,7 +96,7 @@ async function refreshRate(force) {
 }
 
 /* ------------------------------------------------------------------ interface générale */
-const TABS = [{id: "prep", n: "Prépa", e: "✅"}, {id: "map", n: "Carte", e: "🗺️"}, {id: "people", n: "À contacter", e: "✉️"}, {id: "cal", n: "Agenda", e: "📅"}, {id: "budget", n: "Budget", e: "💵"}];
+const TABS = [{id: "prep", n: "Aujourd'hui", e: "☀️"}, {id: "map", n: "Carte", e: "🗺️"}, {id: "people", n: "À contacter", e: "✉️"}, {id: "cal", n: "Agenda", e: "📅"}, {id: "budget", n: "Budget", e: "💵"}];
 let tab = localStorage.getItem(KEY + ":tab") || "map";
 function nav() {
   const h = TABS.map(t => `<button class="${t.id === tab ? "on" : ""}" onclick="go('${t.id}')"><span class="ic">${t.e}</span>${t.n}</button>`).join("");
@@ -195,8 +196,7 @@ const geoField = (addr, has) => `<label>Adresse</label>
 // New York et alentours proches : Jersey City/Hoboken/Newark à l'ouest, Yonkers au nord, Long Island proche à l'est, Staten Island au sud
 const NYC_BOUNDS = [[-74.32, 40.45], [-73.65, 41.0]];
 const HERE = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
-let map = null, pinning = false, filt = JSON.parse(localStorage.getItem(KEY + ":filt") || '{"contact":1,"logement":1,"lieu":1,"event":1}');
-filt.lieu = 1;   // plus de bouton « Lieux » : ne jamais les masquer
+let map = null, pinning = false, filt = JSON.parse(localStorage.getItem(KEY + ":filt") || '{"contact":1,"logement":1,"event":1}');
 
 /* chaque fichier carte est téléchargé une fois (puis gardé hors ligne) et lu par morceaux depuis le disque */
 class WholeFileSource {
@@ -208,8 +208,10 @@ class WholeFileSource {
   }
 }
 
+let detOn = false;   // le fichier des petites rues est-il chargé ?
 function neonStyle() {
   const st = neonBase();
+  if (!detOn) { delete st.sources.det; return st; }   // vue d'ensemble seule : au-delà du zoom 14 on agrandit ses tuiles
   st.layers = st.layers.flatMap(l => !l.source ? [l] : (l.minzoom || 0) >= 15 ? [{...l, source: "det"}] : [
     {...l, maxzoom: Math.min(l.maxzoom ?? 24, 15)},
     ...((l.maxzoom ?? 24) > 15 ? [{...l, id: l.id + "-15", source: "det", minzoom: 15}] : [])]);
@@ -276,7 +278,9 @@ function initMap() {
   if (map || !window.maplibregl || !window.pmtiles) return;
   const proto = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", proto.tile);
-  ["nyc.pmtiles", "nyc-detail.pmtiles"].forEach(f => proto.add(new pmtiles.PMTiles(new WholeFileSource(HERE + "carte/" + f))));
+  proto.add(new pmtiles.PMTiles(new WholeFileSource(HERE + "carte/nyc.pmtiles")));
+  const detSrc = new WholeFileSource(HERE + "carte/nyc-detail.pmtiles");
+  proto.add(new pmtiles.PMTiles(detSrc));
   map = new maplibregl.Map({container: "map", style: neonStyle(), center: [-73.9866, 40.7306], zoom: 12,
     maxBounds: NYC_BOUNDS, minZoom: 9, maxZoom: 19.5, attributionControl: {compact: true}, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation();
@@ -291,6 +295,17 @@ function initMap() {
   });
   map.on("error", e => console.warn("carte", e.error?.message || e));
   map.once("load", () => renderPins(true));
+  // petites rues : 82 Mo, téléchargés une seule fois, au premier zoom rapproché (puis gardés hors ligne)
+  let detBusy = false;
+  const wantDetail = async () => {
+    if (detOn || detBusy || map.getZoom() < 14) return;
+    detBusy = true;
+    const slow = setTimeout(() => toast("Chargement des petites rues… (une seule fois)"), 400);
+    try { await detSrc.getBytes(0, 16); detOn = true; map.setStyle(neonStyle()); }
+    catch (e) { detSrc.blob = null; toast("Petites rues indisponibles hors ligne pour l'instant"); }
+    clearTimeout(slow); detBusy = false;
+  };
+  map.on("zoomend", wantDetail); map.once("load", wantDetail);
 }
 function pinMode(on) { pinning = on; $("#v-map").classList.toggle("pin-mode", on); if (on) toast("Touche la carte à l'endroit voulu"); }
 let meMarker = null;
@@ -317,7 +332,7 @@ function mapItems() {
 }
 function renderFilters() {
   const n = k => mapItems().filter(x => x.kind === k).length;
-  $("#map-filters").innerHTML = Object.entries(KINDS).filter(([k]) => k !== "lieu" || n(k)).map(([k, v]) =>
+  $("#map-filters").innerHTML = Object.entries(KINDS).map(([k, v]) =>
     `<button class="chip ${filt[k] ? "on" : ""}" style="--cc:${v.c}" onclick="toggleFilt('${k}')"><i></i>${v.pl || v.n + "s"} · ${n(k)}</button>`).join("");
 }
 function toggleFilt(k) { filt[k] = filt[k] ? 0 : 1; localStorage.setItem(KEY + ":filt", JSON.stringify(filt)); render(); }
@@ -388,7 +403,7 @@ function renderPlaceList() {
   }).join("") : `<div class="empty">Rien ici pour l'instant.<br>Ajoute une adresse, ou épingle un endroit sur la carte.</div>`;
 }
 
-/* feuille : adresse (contact, logement, lieu) */
+/* feuille : adresse (contact, logement) */
 function placeSheet(idOrInit) {
   const ex = typeof idOrInit === "string" ? S.places.find(p => p.id === idOrInit) : null;
   const o = ex ? {...ex} : {id: uid(), kind: "contact", ...(idOrInit || {})};
@@ -426,7 +441,6 @@ function placeKind(k, first) {
       <div><label>Contact du proprio</label><input id="f-owner" value="${esc(o.owner)}" placeholder="nom, tél., e-mail"></div></div>`;
   else if (k === "contact") box.innerHTML = live(S.people).length || !first ? `<label>Relier à quelqu'un de ma liste</label>
       <select id="f-person"><option value="">—</option>${live(S.people).map(p => `<option value="${p.id}" ${p.placeId === o.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : "";
-  else box.innerHTML = `<label>Catégorie</label><input id="f-cat" value="${esc(o.cat)}" placeholder="bar, salle de projection, café pour bosser…">`;
 }
 function savePlace(id) {
   const o = placeSheet.cur, name = val("f-name");
@@ -434,7 +448,6 @@ function savePlace(id) {
   Object.assign(o, {name, address: val("f-addr"), url: val("f-url"), note: val("f-note")});
   if (geoPick) Object.assign(o, geoPick);
   if (o.kind === "logement") Object.assign(o, {price: val("f-price"), status: val("f-status"), from: val("f-from"), owner: val("f-owner")});
-  if (o.kind === "lieu") o.cat = val("f-cat");
   const pid = $("#f-person")?.value || placeSheet.linkPerson;
   placeSheet.linkPerson = null;
   upsert("places", o);
@@ -466,7 +479,7 @@ function renderPeople() {
         <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Changer l'étape">${st.n}</button></div>
       ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>Je veux lui demander</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>Je peux lui proposer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
       ${ch ? `<div class="links">${ch}</div>` : ""}
-      <div class="ft">${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
+      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="Copier mon message d'approche">📋 Message</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
   }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Personne dans ce filtre." : "Ta liste est vide.<br>Ajoute les gens à contacter, ce que tu veux leur demander et ce que tu peux leur apporter."}</div>`;
 }
 function linkTags(p) {
@@ -479,11 +492,12 @@ function cycleStatus(id) {
   const p = S.people.find(x => x.id === id), i = P_STATUS.findIndex(s => s.id === p.status);
   upsert("people", {...p, status: P_STATUS[(i + 1) % P_STATUS.length].id});
 }
-function personSheet(id) {
+function personSheet(id, init) {
   const ex = id && S.people.find(p => p.id === id);
-  const o = migratePerson(ex ? {...ex} : {id: uid(), status: "todo"});
+  const o = migratePerson(ex ? {...ex} : {id: uid(), status: "todo", ...(init || {})});
+  const met = o.metAt && S.events.find(e => e.id === o.metAt && !e.deleted);
   const contacts = live(S.places).filter(p => p.kind === "contact" || p.id === o.placeId);
-  openSheet(`<h3>${ex ? esc(o.name) : "Quelqu'un à contacter"}</h3>
+  openSheet(`<h3>${ex ? esc(o.name) : met ? "👋 Rencontré·e à " + esc(met.title) : "Quelqu'un à contacter"}</h3>
     <div class="row2"><div><label>Nom</label><input id="f-name" value="${esc(o.name)}" placeholder="Prénom Nom"></div>
       <div><label>Métier / rôle</label><input id="f-role" value="${esc(o.role)}" placeholder="productrice, 1er assistant…"></div></div>
     <div class="row2"><div><label>Structure</label><input id="f-company" value="${esc(o.company)}" placeholder="boîte de prod, festival…"></div>
@@ -499,10 +513,42 @@ function personSheet(id) {
     <label>Adresse sur la carte</label><select id="f-place"><option value="">—</option>${contacts.map(p => `<option value="${p.id}" ${o.placeId === p.id ? "selected" : ""}>${esc(p.name)}${p.address ? " · " + esc(p.address) : ""}</option>`).join("")}
       <option value="__new">＋ Épingler une nouvelle adresse…</option></select>
     <label>Notes</label><textarea id="f-note" placeholder="ce qu'on s'est dit, ses projets…">${esc(o.note)}</textarea>
+    ${met ? `<div class="faint" style="font-size:12px;margin-top:6px">Rencontré·e à <a href="#" onclick="eventSheet('${met.id}');return false">${esc(met.title)}</a> · ${fmtDay(met.date)}</div>` : ""}
     <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer ${esc(o.name)} de la liste ?')){remove('people','${o.id}');closeSheet()}">Supprimer</button>` : ""}
+      <button class="btn" onclick="copyApproach()" title="Copie ton message type, avec son prénom">📋 Message</button>
       <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePerson('${o.id}')">Enregistrer</button></div>`);
   personSheet.cur = o;
   if (!ex) setTimeout(() => $("#f-name").focus(), 50);
+}
+/* ---- message d'approche prêt à copier (modèle dans ⚙ Réglages) */
+const DEFAULT_MSG = `Hi {prénom},
+
+I'm {moi}, a French filmmaker in New York from {arrivée} to {retour}.
+{via} suggested I get in touch.
+I'd love to ask you about {demande}.
+In return, I can offer {offre}.
+
+Would you have 20 minutes for a coffee or a quick call while I'm in town?
+
+Best,
+{moi}`;
+function approachText(p) {
+  const s = S.settings, en = d => parseD(d).toLocaleDateString("en-US", {month: "long", day: "numeric"});
+  const v = {"prénom": (p.name || "").trim().split(/\s+/)[0], "nom": p.name || "", "structure": p.company || "", "via": p.via || "",
+    "demande": p.ask || "", "offre": p.offer || "", "moi": s.me || "[ton prénom]", "arrivée": en(s.start), "retour": en(s.end)};
+  return (s.msg || DEFAULT_MSG).split("\n")
+    .filter(l => !(l.match(/\{[^}]+\}/g) || []).some(k => k.slice(1, -1) in v && !v[k.slice(1, -1)]))   // ligne sans info → enlevée
+    .map(l => l.replace(/\{([^}]+)\}/g, (m, k) => k in v ? v[k] : m)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function copyApproach(id) {
+  let p = id ? S.people.find(x => x.id === id) : null;
+  if (!p) {   // depuis la fiche ouverte
+    const o = personSheet.cur || {};
+    p = {...o, name: val("f-name") || o.name, company: val("f-company"), via: val("f-via"), ask: val("f-ask"), offer: val("f-offer")};
+  }
+  const txt = approachText(p);
+  try { await navigator.clipboard.writeText(txt); toast("Message copié : colle-le où tu veux"); }
+  catch (e) { prompt("Copie le message :", txt); }
 }
 function savePerson() {
   const o = personSheet.cur, name = val("f-name");
@@ -512,6 +558,7 @@ function savePerson() {
     ...Object.fromEntries(LINKS.map(l => [l.id, val("f-" + l.id)])), prefer: $("#f-prefer .on")?.dataset.k || "", status: val("f-status"), due: val("f-due"), note: val("f-note"),
     placeId: pl === "__new" ? o.placeId : pl});
   upsert("people", o); closeSheet();
+  if (tab === "cal" && o.metAt) renderCal();
   if (pl === "__new") { placeSheet({id: uid(), kind: "contact", name: o.company || o.name}); placeSheet.linkPerson = o.id; }
   else toast("Enregistré");
 }
@@ -614,7 +661,8 @@ function renderAgenda() {
       ? `<div class="item ${x.cls}" style="--cc:${x.c}" onclick="eventSheet('${x.o.id}')"><div class="badge">${x.o.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(x.o.title)}</div>
          <div class="s">${esc([x.o.until && x.o.until > x.o.date ? "jusqu'au " + fmtDay(x.o.until) : "", x.o.time && x.o.time + (x.o.end ? "–" + x.o.end : ""), x.o.type, x.o.address].filter(Boolean).join(" · "))}</div>
          <div class="meta">${regBtn(x.o)}${(x.o.tickets || []).length ? `<span class="tag">🎫 ${x.o.tickets.length} billet${x.o.tickets.length > 1 ? "s" : ""}</span>` : ""}
-         ${x.o.lat != null ? `<button class="tag" onclick="event.stopPropagation();focusPin('${x.o.id}')">📍 Carte</button>` : ""}</div></div></div>`
+         ${x.o.lat != null ? `<button class="tag" onclick="event.stopPropagation();focusPin('${x.o.id}')">📍 Carte</button>` : ""}
+         ${x.o.date <= t ? `<button class="tag" onclick="event.stopPropagation();metSomeone('${x.o.id}')">👋 Rencontré${metPeople(x.o).length ? " · " + metPeople(x.o).length : ""}</button>` : ""}</div></div></div>`
       : `<div class="item" style="--cc:${x.c}" onclick="personSheet('${x.o.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Relancer ${esc(x.o.name)}</div>
          <div class="s">${esc(x.o.ask || x.o.role || "")}</div></div></div>`).join("") : `<div class="empty" style="padding:12px">Rien de prévu.</div>`);
   }).join("");
@@ -637,10 +685,23 @@ function eventSheet(id, date, init) {
     ${geoField(o.address, o.lat != null)}
     <label>Lien (billets, page de l'événement)</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
     <label>Notes (qui y sera, dress code…)</label><textarea id="f-note">${esc(o.note)}</textarea>
+    ${ex ? metBlock(o) : ""}
     <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer cet événement ?')){remove('events','${o.id}');closeSheet()}">Supprimer</button>` : ""}
       <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveEvent()">Enregistrer</button></div>`);
   eventSheet.cur = o; renderTicketList();
   if (!ex) setTimeout(() => $("#f-title").focus(), 50);
+}
+/* ---- « qui j'ai rencontré » : après un événement, ajouter vite une personne, reliée à l'événement */
+const metPeople = e => live(S.people).filter(p => p.metAt === e.id);
+function metBlock(e) {
+  const ps = metPeople(e);
+  return `<label>Qui j'ai rencontré</label><div class="met">${ps.map(p => `<span class="tag" style="cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}
+    <button type="button" class="btn sm" onclick="metSomeone('${e.id}')">👋 + Quelqu'un</button></div>`;
+}
+function metSomeone(id) {
+  const e = S.events.find(x => x.id === id); if (!e) return;
+  personSheet(null, {metAt: e.id, via: "", status: "followup", due: addDays(evLast(e) > today() ? evLast(e) : today(), 1),
+    note: `Rencontré·e à ${e.title} (${fmtDay(e.date)}).`});
 }
 function saveEvent() {
   const o = eventSheet.cur, title = val("f-title");
@@ -667,6 +728,12 @@ function ring(frac, color, size = 74) {
   const r = size / 2 - 7, c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, frac));
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--field)" stroke-width="9" fill="none"/>
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${color}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
+}
+function budgetToday() {
+  const s = S.settings, t = today(), al = allocations(), total = +s.total || 0, nDays = daysBetween(s.start, s.end) + 1;
+  const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
+  const before = Object.entries(al).filter(([d]) => d < t).reduce((a, [, v]) => a + v, 0);
+  return {daily: total / nDays, avail: Math.max(0, (total - before) / daysLeftIncl), spent: al[t] || 0};
 }
 function renderBudget() {
   const s = S.settings, t = today(), al = allocations();
@@ -758,6 +825,9 @@ function settingsSheet() {
     <div class="row2"><div><label>Monnaie de chez toi</label><select id="s-home">${["EUR", "USD", "CHF", "GBP", "CAD"].map(c => `<option ${s.home === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       <div><label>Taux (1 ${s.cur} = … ${s.home})</label><input id="s-rate" type="number" step="0.0001" value="${s.rate}" ${s.rateAuto ? "disabled" : ""}></div></div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-auto" style="width:auto" ${s.rateAuto ? "checked" : ""} onchange="$('#s-rate').disabled=this.checked"> Taux mis à jour automatiquement chaque jour${s.rateDate ? ` (dernier : ${fmtDay(s.rateDate)})` : ""}</label>
+    <label>Ton prénom (pour le message d'approche)</label><input id="s-me" value="${esc(s.me || "")}" placeholder="ex. Alex">
+    <label>Message d'approche</label><textarea id="s-msg" rows="9" style="font-size:13px">${esc(s.msg || DEFAULT_MSG)}</textarea>
+    <div class="faint" style="font-size:11.5px;margin-top:4px">Remplacés automatiquement : {prénom} {nom} {structure} {via} {demande} {offre} {moi} {arrivée} {retour}. Une ligne dont l'info manque est retirée.</div>
     <label>Sauvegarde</label><div class="row"><button class="btn sm" onclick="exportData()">Exporter (fichier)</button>
       <label class="btn sm" style="margin:0;color:var(--text)">Importer…<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <div class="foot"><button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveSettings()">Enregistrer</button></div>`);
@@ -767,7 +837,8 @@ function saveSettings() {
   if (!start || !end || end < start) return toast("Vérifie les dates");
   const auto = $("#s-auto").checked, cur = val("s-cur"), homeC = val("s-home");
   const curChanged = cur !== S.settings.cur || homeC !== S.settings.home;
-  setSettings({start, end, flight: val("s-time"), total: +val("s-total") || 0, cur, home: homeC, rateAuto: auto, rate: auto ? S.settings.rate : +val("s-rate") || 1, rateDate: curChanged ? "" : S.settings.rateDate});
+  setSettings({start, end, flight: val("s-time"), total: +val("s-total") || 0, cur, home: homeC, rateAuto: auto, rate: auto ? S.settings.rate : +val("s-rate") || 1, rateDate: curChanged ? "" : S.settings.rateDate,
+    me: val("s-me"), msg: val("s-msg") === DEFAULT_MSG.trim() ? "" : $("#s-msg").value});
   closeSheet(); refreshRate(curChanged);
 }
 function exportData() {

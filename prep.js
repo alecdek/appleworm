@@ -138,18 +138,24 @@ function renderPrep() {
   const todayList = [...habits, ...dueToday, ...doneToday];
   const nDone = todayList.filter(isDone).length, nAll = todayList.length;
   const allDone = tasks.filter(x => x.done).length;
-  // série : jours consécutifs où toutes les habitudes ont été faites
-  let streak = 0;
-  for (let d = addDays(t, habits.every(h => (h.doneDays || []).includes(t)) ? 0 : -1); habits.length && habits.every(h => (h.doneDays || []).includes(d)); d = addDays(d, -1)) streak++;
+  // gens à relancer aujourd'hui (ou en retard) et événements du jour
+  const relance = live(S.people).filter(p => p.due && p.due <= t && p.status !== "done").sort((a, b) => a.due.localeCompare(b.due));
+  const evNow = live(S.events).filter(e => e.date <= t && evLast(e) >= t);
+  const nAllX = nAll + relance.length;
+  const b = budgetToday(), onTrip = left <= 0 && t <= S.settings.end;
+  const next = live(S.events).filter(e => e.date > t).sort((a, c) => (a.date + (a.time || "")).localeCompare(c.date + (c.time || "")))[0];
 
   $("#prep-head").innerHTML = `
-    <div class="card stat"><div class="k">Objectifs du jour</div><div class="ring-wrap">${ring(nAll ? nDone / nAll : 0, nDone === nAll && nAll ? "var(--lime)" : "var(--mag)")}
-      <div><div class="big num">${nDone}/${nAll}</div><div class="sub">${nDone === nAll && nAll ? "Journée bouclée 🔥" : "fais-les avant ce soir"}</div></div></div></div>
+    <div class="card stat"><div class="k">À faire aujourd'hui</div><div class="ring-wrap">${ring(nAllX ? nDone / nAllX : 0, nDone === nAllX && nAllX ? "var(--lime)" : "var(--mag)")}
+      <div><div class="big num">${nDone}/${nAllX}</div><div class="sub">${nDone === nAllX && nAllX ? "Journée bouclée 🔥" : relance.length ? `dont ${relance.length} relance${relance.length > 1 ? "s" : ""}` : "fais-les avant ce soir"}</div></div></div></div>
     <div class="card stat"><div class="k">${left > 0 ? "Départ" : "Séjour"}</div><div class="big num">${left > 0 ? "J-" + left : left === 0 ? "Jour J" : "J+" + (-left)}</div>
       <div class="sub">${fmtLong(S.settings.start)}<br>${feas.ok ? `<b style="color:var(--green)">✓ timeline tenable</b>` : `<b style="color:var(--orange)">⚠ ${feas.late.length} tâche${feas.late.length > 1 ? "s" : ""} hors délai</b>${feas.sug ? ` · plus confortable : ${fmtDay(feas.sug)}` : ""}`}</div></div>
-    <div class="card stat"><div class="k">Plan de prépa</div><div class="big num">${Math.round(allDone / Math.max(1, tasks.length) * 100)} %</div>
-      <div class="bar" style="margin:8px 0 4px"><i style="width:${allDone / Math.max(1, tasks.length) * 100}%;--cc:var(--cyan)"></i></div><div class="sub">${allDone} / ${tasks.length} tâches faites</div></div>
-    <div class="card stat"><div class="k">Série</div><div class="big num">${streak} j</div><div class="sub">jours d'affilée avec toutes les habitudes</div></div>`;
+    <div class="card stat" style="cursor:pointer" onclick="go('budget')"><div class="k">${onTrip ? "Budget aujourd'hui" : "Budget par jour"}</div>
+      ${onTrip ? `<div class="big num" style="color:${b.spent > b.avail ? "var(--red)" : "var(--green)"}">${trip(Math.max(0, b.avail - b.spent))}</div><div class="sub">encore dispo · ${trip(b.spent)} dépensés sur ${trip(b.avail)}</div>`
+        : `<div class="big num">${trip(b.avail)}</div><div class="sub">sur place, logement compris · total ${trip(+S.settings.total || 0)}</div>`}</div>
+    <div class="card stat" ${next ? `style="cursor:pointer" onclick="eventSheet('${next.id}')"` : ""}><div class="k">Prochain événement</div>
+      ${next ? `<div class="big" style="font-size:19px;line-height:1.15">${esc(next.title)}</div><div class="sub">${esc(fmtLong(next.date))}${next.time ? " · " + next.time : ""}</div><div class="meta" style="margin-top:6px">${regBtn(next)}</div>`
+        : `<div class="sub">Rien de prévu. <a href="#" onclick="go('cal');return false">Ajouter →</a></div>`}</div>`;
 
   const row = x => {
     const c = PREP_CATS[x.cat] || PREP_CATS.admin, done = isDone(x), due = !x.habit && prepDue(x);
@@ -160,7 +166,27 @@ function renderPrep() {
         <div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ chaque jour</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "en retard · " : "hors délai · ") : ""}${fmtDay(due)}</span>`}
         ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">lien ↗</a>` : ""}</div></div></div>`;
   };
-  $("#prep-today").innerHTML = todayList.length ? todayList.map(row).join("") : `<div class="empty">Rien pour aujourd'hui. Profites-en.</div>`;
+  const relRow = p => `<div class="ptask" style="--cc:#FA114F">
+      <button class="check" title="C'est fait" onclick="relDone('${p.id}')"></button>
+      <div class="grow" onclick="personSheet('${p.id}')"><div class="pt">${p.status === "todo" ? "Contacter" : p.status === "meet" ? "RDV avec" : "Relancer"} ${esc(p.name)}</div>
+        <div class="meta"><span class="tag ${p.due < t ? "late" : ""}">⏰ ${p.due < t ? "depuis " : ""}${fmtDay(p.due)}</span>${p.ask ? `<span class="tag">${esc(p.ask.slice(0, 48))}${p.ask.length > 48 ? "…" : ""}</span>` : ""}
+        <button class="tag" onclick="event.stopPropagation();copyApproach('${p.id}')">📋 Message</button></div></div></div>`;
+  const evRow = e => `<div class="ptask ${e.registered ? "" : evClass(e)}" style="--cc:${e.registered ? "#3DFF8A" : "#FFE600"}">
+      <div class="badge" style="width:30px;text-align:center">${e.registered ? "✅" : "📅"}</div>
+      <div class="grow" onclick="eventSheet('${e.id}')"><div class="pt">${esc(e.title)}</div>
+        <div class="meta">${e.time ? `<span class="tag">${e.time}</span>` : ""}${regBtn(e)}${e.lat != null ? `<button class="tag" onclick="event.stopPropagation();go('map');setTimeout(()=>focusPin('${e.id}'),300)">📍 Carte</button>` : ""}
+        <button class="tag" onclick="event.stopPropagation();metSomeone('${e.id}')">👋 Rencontré${metPeople(e).length ? " · " + metPeople(e).length : ""}</button></div></div></div>`;
+  $("#prep-today").innerHTML = (evNow.map(evRow).join("") + relance.map(relRow).join("") + todayList.map(row).join(""))
+    || `<div class="empty">Rien pour aujourd'hui. Profites-en.</div>`;
+  // bientôt : 7 prochains jours (événements + relances prévues)
+  const soon = [...live(S.events).filter(e => e.date > t && e.date <= addDays(t, 7)).map(e => ({d: e.date, h: `<div class="item" style="--cc:${e.registered ? "#3DFF8A" : "#FFE600"}" onclick="eventSheet('${e.id}')"><div class="badge">${e.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${esc(fmtDay(e.date))}${e.time ? " · " + e.time : ""}</div><div class="meta">${regBtn(e)}</div></div></div>`})),
+    ...live(S.people).filter(p => p.due > t && p.due <= addDays(t, 7) && p.status !== "done").map(p => ({d: p.due, h: `<div class="item" style="--cc:#FA114F" onclick="personSheet('${p.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Relancer ${esc(p.name)}</div><div class="s">${esc(fmtDay(p.due))}</div></div></div>`}))]
+    .sort((a, c) => a.d.localeCompare(c.d));
+  $("#prep-soon").innerHTML = soon.length ? soon.map(x => x.h).join("") : `<div class="empty" style="padding:12px">Rien dans les 7 prochains jours.</div>`;
+  // le plan de prépa : seulement tant qu'il reste des tâches
+  const nLeft = tasks.length - allDone;
+  $("#prep-plan").style.display = nLeft ? "" : "none";
+  $("#prep-plan-h").innerHTML = `Le plan jusqu'au départ <span class="right faint" style="font-size:13px">${allDone}/${tasks.length} · ${Math.round(allDone / Math.max(1, tasks.length) * 100)} %</span>`;
 
   const cats = [["all", "Tout"], ...Object.entries(PREP_CATS).map(([k, v]) => [k, v.e + " " + v.n])];
   $("#prep-filter").innerHTML = cats.map(([k, n]) => `<button class="${prepFilter === k ? "on" : ""}" onclick="prepFilter='${k}';localStorage.setItem(KEY+':prepf','${k}');renderPrep()">${n}</button>`).join("");
@@ -174,6 +200,10 @@ function renderPrep() {
   });
   if (done.length) h += `<div class="agenda-day">Fait · ${done.length}</div>` + done.map(row).join("");
   $("#prep-list").innerHTML = h || `<div class="empty">Tout est fait dans cette catégorie.</div>`;
+}
+function relDone(id) {   // relance / prise de contact faite : on attend sa réponse (RDV passé → terminé)
+  const p = S.people.find(x => x.id === id); if (!p) return;
+  upsert("people", {...p, status: p.status === "meet" ? "done" : "sent", due: ""}); toast("Coché ✓");
 }
 function togglePrep(id) {
   const x = S.prep.find(p => p.id === id); if (!x) return;

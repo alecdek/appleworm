@@ -86,8 +86,11 @@
   <section class="view" id="v-prep">
     <div class="budget-grid" id="prep-head"></div>
     <div class="budget-cols">
-      <div class="card"><h2>Aujourd'hui <span class="right"><button class="btn primary sm" onclick="prepSheet()">＋ Objectif</button></span></h2><div id="prep-today"></div></div>
-      <div class="card"><h2>Le plan jusqu'au départ</h2><div class="seg" id="prep-filter" style="margin-bottom:10px"></div><div id="prep-list"></div></div>
+      <div class="card"><h2>À faire aujourd'hui <span class="right"><button class="btn primary sm" onclick="prepSheet()">＋ Objectif</button></span></h2><div id="prep-today"></div></div>
+      <div>
+        <div class="card"><h2>Bientôt <span class="right"><button class="btn sm" onclick="go('cal')">Agenda →</button></span></h2><div id="prep-soon"></div></div>
+        <div class="card" id="prep-plan" style="margin-top:14px"><h2 id="prep-plan-h">Le plan jusqu'au départ</h2><div class="seg" id="prep-filter" style="margin-bottom:10px"></div><div id="prep-list"></div></div>
+      </div>
     </div>
   </section>
 

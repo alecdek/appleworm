@@ -497,3 +497,7 @@ input,textarea,select{text-shadow:none}
 .ticket .tk-open small{color:var(--dim)}
 .ticket .tk-del{width:36px;border:2px solid #000;border-radius:4px;background:var(--red);color:#fff;box-shadow:2px 2px 0 #000}
 @media (prefers-reduced-motion:reduce){ .ev.ev-todo,.item.ev-todo .badge,.pin-wrap.ev-todo .pin-in{animation:none} }
+
+/* écran Aujourd'hui · rencontres */
+.met{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#prep-soon .item{margin-bottom:6px}
