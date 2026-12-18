@@ -1,0 +1,936 @@
+/* Appleworm — programme, réseau, logement et budget pour 3 mois à New York.
+   Données : dans le navigateur (localStorage), synchronisées dans ton Google Drive (dossier caché de l'appli). */
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const NOW = () => Date.now();
+const KEY = "appleworm-v1";
+const CFG = window.APPLEWORM_CONFIG || {};
+
+/* ------------------------------------------------------------------ dates */
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => ymd(new Date());
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
+const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
+const fmtDay = (s, o) => parseD(s).toLocaleDateString("fr-FR", o || {weekday: "short", day: "numeric", month: "short"});
+const fmtLong = s => fmtDay(s, {weekday: "long", day: "numeric", month: "long"});
+
+/* ------------------------------------------------------------------ données */
+const CATS = [
+  {id: "loyer", n: "Logement", e: "🏠", c: "#30D158"}, {id: "transport", n: "Transport", e: "🚇", c: "#0A84FF"},
+  {id: "resto", n: "Restos", e: "🍜", c: "#FF9F0A"}, {id: "courses", n: "Courses", e: "🛒", c: "#A6FF00"},
+  {id: "sorties", n: "Sorties", e: "🍸", c: "#BF5AF2"}, {id: "cine", n: "Ciné & culture", e: "🎬", c: "#FA114F"},
+  {id: "reseau", n: "Réseau & pro", e: "🤝", c: "#00E5FF"}, {id: "shopping", n: "Shopping", e: "🛍️", c: "#FF375F"},
+  {id: "tel", n: "Tél. & abos", e: "📱", c: "#64D2FF"}, {id: "autre", n: "Autre", e: "✨", c: "#a1a1a6"}];
+const KINDS = {
+  contact: {n: "Contact", e: "👤", c: "#19F0E8"}, logement: {n: "Logement", e: "🏠", c: "#C6FF00"},
+  lieu: {n: "Lieu", pl: "Lieux", e: "⭐", c: "#FF2E88"}, event: {n: "Événement", e: "📅", c: "#FFE600"}};
+const LOG_STATUS = ["À voir", "Contacté", "Visite prévue", "Visité", "Dossier envoyé", "Retenu ✓", "Refusé / pris"];
+const P_STATUS = [
+  {id: "todo", n: "À contacter", c: "#0A84FF"}, {id: "sent", n: "Contacté·e", c: "#FF9F0A"},
+  {id: "followup", n: "À relancer", c: "#FA114F"}, {id: "meet", n: "RDV calé", c: "#BF5AF2"}, {id: "done", n: "Fait", c: "#30D158"}];
+const EV_TYPES = ["Projection", "Festival", "Soirée réseau", "Masterclass / talk", "Tournage", "Rendez-vous", "Autre"];
+/* moyens de joindre quelqu'un : un champ chacun */
+const handle = (v, re) => { const m = String(v).match(re); return m ? m[1] : String(v).replace(/^@/, "").replace(/\/$/, ""); };
+const LINKS = [
+  {id: "email", n: "E-mail", ic: "✉️", ph: "prenom@prod.com", type: "email", href: v => "mailto:" + v, show: v => v},
+  {id: "phone", n: "Téléphone", ic: "📞", ph: "+1 212 555 0123", type: "tel", href: v => "tel:" + v.replace(/[^\d+]/g, ""), show: v => v},
+  {id: "insta", n: "Instagram", ic: "📸", ph: "@compte ou lien", href: v => "https://instagram.com/" + handle(v, /instagram\.com\/([^/?#]+)/i), show: v => "@" + handle(v, /instagram\.com\/([^/?#]+)/i)},
+  {id: "linkedin", n: "LinkedIn", ic: "in", ph: "lien du profil ou identifiant", href: v => /^https?:|linkedin\.com/i.test(v) ? extUrl(v) : "https://www.linkedin.com/in/" + handle(v, /in\/([^/?#]+)/i), show: v => handle(v, /linkedin\.com\/in\/([^/?#]+)/i)},
+  {id: "imdb", n: "IMDb", ic: "🎬", ph: "lien IMDb ou nm1234567", href: v => /^nm\d+$/i.test(v) ? `https://www.imdb.com/name/${v}/` : extUrl(v), show: v => "IMDb"},
+  {id: "site", n: "Site / portfolio", ic: "🌐", ph: "vimeo, site perso…", href: v => extUrl(v), show: v => v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}];
+/* anciennes fiches (un seul champ « contact » + canal) → champs séparés */
+const migratePerson = p => {
+  if (p.contact && p.channel && !p[p.channel === "other" ? "site" : p.channel]) p[p.channel === "other" ? "site" : p.channel] = p.contact;
+  if (p.contact) { p.prefer = p.prefer || (p.channel === "other" ? "site" : p.channel); delete p.contact; delete p.channel; }
+  return p;
+};
+
+function defaults() {
+  const t = today();
+  return {places: [], people: [], events: [], expenses: [], prep: [],
+    settings: {updated: 0, start: "2027-01-24", end: "2027-04-23", total: 15000, cur: "USD", home: "EUR", rate: 0.92, rateAuto: true, rateDate: ""}};
+}
+let S = load();
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return {...defaults(), ...d, settings: {...defaults().settings, ...d.settings}}; } catch (e) {}
+  return defaults();
+}
+function persist() { localStorage.setItem(KEY, JSON.stringify(S)); }
+const live = a => a.filter(x => !x.deleted);
+function upsert(coll, obj) {
+  obj.updated = NOW();
+  const i = S[coll].findIndex(x => x.id === obj.id);
+  if (i >= 0) S[coll][i] = obj; else S[coll].push(obj);
+  changed();
+}
+function remove(coll, id) {
+  const o = S[coll].find(x => x.id === id); if (!o) return;
+  Object.keys(o).forEach(k => { if (!["id"].includes(k)) delete o[k]; });
+  o.deleted = true; o.updated = NOW(); changed();
+}
+function setSettings(patch) { S.settings = {...S.settings, ...patch, updated: NOW()}; changed(); }
+function changed() { persist(); render(); tickCountdown(); Sync.soon(); }
+
+/* ------------------------------------------------------------------ argent */
+const toCur = (amt, from, to) => {
+  if (from === to) return amt;
+  const r = +S.settings.rate || 1;   // r = EUR pour 1 USD (ou monnaie maison pour 1 monnaie du voyage)
+  return from === S.settings.cur ? amt * r : amt / r;
+};
+const money = (v, c, dec) => new Intl.NumberFormat("fr-FR", {style: "currency", currency: c || S.settings.cur, currencyDisplay: "narrowSymbol",
+  maximumFractionDigits: dec ?? (Math.abs(v) >= 100 ? 0 : 2), minimumFractionDigits: 0}).format(v || 0);
+const trip = v => money(v, S.settings.cur), home = v => money(toCur(v, S.settings.cur, S.settings.home), S.settings.home);
+async function refreshRate(force) {
+  const s = S.settings;
+  if (!s.rateAuto || (!force && s.rateDate === today())) return;
+  try {
+    const r = await fetch(`https://api.frankfurter.dev/v1/latest?base=${s.cur}&symbols=${s.home}`).then(r => r.json());
+    const v = r?.rates?.[s.home];
+    if (v) { S.settings = {...S.settings, rate: +v.toFixed(4), rateDate: today()}; persist(); render(); }
+  } catch (e) {}
+}
+
+/* ------------------------------------------------------------------ interface générale */
+const TABS = [{id: "prep", n: "Prépa", e: "✅"}, {id: "map", n: "Carte", e: "🗺️"}, {id: "people", n: "À contacter", e: "✉️"}, {id: "cal", n: "Agenda", e: "📅"}, {id: "budget", n: "Budget", e: "💵"}];
+let tab = localStorage.getItem(KEY + ":tab") || "map";
+function nav() {
+  const h = TABS.map(t => `<button class="${t.id === tab ? "on" : ""}" onclick="go('${t.id}')"><span class="ic">${t.e}</span>${t.n}</button>`).join("");
+  $("#nav-top").innerHTML = h; $("#nav-bottom").innerHTML = h;
+}
+function go(t) {
+  const from = TABS.findIndex(x => x.id === tab), to = TABS.findIndex(x => x.id === t);
+  tab = t; localStorage.setItem(KEY + ":tab", t);
+  $$(".view").forEach(v => {
+    const on = v.id === "v-" + t;
+    v.classList.toggle("on", on);
+    if (on && from !== to && from >= 0) {   // glisse depuis la droite ou la gauche selon l'onglet d'où l'on vient
+      v.classList.toggle("slide-l", false); v.classList.toggle("slide-r", false); void v.offsetWidth;
+      v.classList.toggle(to > from ? "slide-r" : "slide-l", true);
+    }
+  });
+  nav(); render();
+  if (t === "map") { initMap(); setTimeout(() => map && map.resize(), 60); }
+  window.scrollTo(0, 0);
+}
+function render() {
+  const s = S.settings, d = daysBetween(s.start, today());
+  $("#trip-sub").textContent = d < 0 ? `New York · départ dans ${-d} j` : d > daysBetween(s.start, s.end) ? "New York · séjour terminé"
+    : `New York · jour ${d + 1} / ${daysBetween(s.start, s.end) + 1}`;
+  if (tab === "map") { renderPins(); renderPlaceList(); renderFilters(); }
+  if (tab === "people") renderPeople();
+  if (tab === "cal") renderCal();
+  if (tab === "budget") renderBudget();
+  if (tab === "prep" && window.renderPrep) renderPrep();
+}
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
+function openSheet(html) { $("#sheet").innerHTML = html; $("#scrim").classList.add("open"); }
+function closeSheet() { $("#scrim").classList.remove("open"); }
+$("#scrim").addEventListener("mousedown", e => { if (e.target.id === "scrim") closeSheet(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+const val = id => ($("#" + id)?.value ?? "").trim();
+const extUrl = u => !u ? "" : /^https?:\/\//i.test(u) ? u : "https://" + u;
+const dirUrl = o => `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`;
+
+/* ------------------------------------------------------------------ géocodage (OpenStreetMap / Nominatim) */
+async function geocode(q) {
+  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&countrycodes=us"
+    + "&viewbox=-74.32,41.0,-73.65,40.45&bounded=1&q=" + encodeURIComponent(q);
+  return (await fetch(u).then(r => r.json())).map(r => ({lat: +r.lat, lng: +r.lon, label: r.display_name}));
+}
+async function revgeo(lat, lng) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=fr&lat=${lat}&lon=${lng}`).then(r => r.json());
+    const a = r.address || {};
+    return [[a.house_number, a.road].filter(Boolean).join(" "), a.neighbourhood || a.suburb, a.city || a.town || a.borough].filter(Boolean).join(", ") || r.display_name || "";
+  } catch (e) { return ""; }
+}
+let geoPick = null;   // {lat, lng} choisi dans la feuille ouverte
+async function geoSearch() {
+  const q = val("f-addr"); if (!q) return;
+  const box = $("#geo-res"); box.innerHTML = `<div class="faint" style="font-size:12px">Recherche…</div>`;
+  try {
+    const res = await geocode(q.match(/new york|ny\b|brooklyn|queens|bronx|manhattan|jersey/i) ? q : q + ", New York");
+    box.innerHTML = res.length ? res.map((r, i) => `<button type="button" data-i="${i}">📍 ${esc(r.label)}</button>`).join("")
+      : `<div class="faint" style="font-size:12px">Adresse introuvable. Tu peux aussi épingler directement sur la carte.</div>`;
+    box.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const r = res[+b.dataset.i]; geoPick = {lat: r.lat, lng: r.lng};
+      $("#f-addr").value = r.label.split(", ").slice(0, 4).join(", ");
+      box.innerHTML = `<div style="font-size:12px;color:var(--green)">✓ Position trouvée</div>`;
+    });
+  } catch (e) { box.innerHTML = `<div class="faint" style="font-size:12px">Recherche impossible (hors ligne ?)</div>`; }
+}
+const geoField = (addr, has) => `<label>Adresse</label>
+  <div class="row"><input id="f-addr" value="${esc(addr)}" placeholder="ex. 75 Grand St, Brooklyn" onkeydown="if(event.key==='Enter'){event.preventDefault();geoSearch()}">
+  <button type="button" class="btn" onclick="geoSearch()">Trouver</button></div>
+  <div class="geo-res" id="geo-res">${has ? `<div style="font-size:12px;color:var(--green)">✓ Épinglé sur la carte</div>` : ""}</div>`;
+
+/* ------------------------------------------------------------------ CARTE
+   Carte 100 % locale : données OpenStreetMap de New York (carte/nyc.pmtiles, vectorielle),
+   dessinée par MapLibre avec un halo néon sur chaque rue. Marche sans connexion. */
+// New York et alentours proches : Jersey City/Hoboken/Newark à l'ouest, Yonkers au nord, Long Island proche à l'est, Staten Island au sud
+const NYC_BOUNDS = [[-74.32, 40.45], [-73.65, 41.0]];
+const HERE = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+let map = null, pinning = false, filt = JSON.parse(localStorage.getItem(KEY + ":filt") || '{"contact":1,"logement":1,"lieu":1,"event":1}');
+filt.lieu = 1;   // plus de bouton « Lieux » : ne jamais les masquer
+
+/* chaque fichier carte est téléchargé une fois (puis gardé hors ligne) et lu par morceaux depuis le disque */
+class WholeFileSource {
+  constructor(url) { this.url = url; this.blob = null; }
+  getKey() { return this.url; }
+  async getBytes(offset, length) {
+    if (!this.blob) this.blob = fetch(this.url).then(r => { if (!r.ok) throw new Error("carte " + r.status); return r.blob(); });
+    return {data: await (await this.blob).slice(offset, offset + length).arrayBuffer()};
+  }
+}
+
+function neonStyle() {
+  const st = neonBase();
+  st.layers = st.layers.flatMap(l => !l.source ? [l] : (l.minzoom || 0) >= 15 ? [{...l, source: "det"}] : [
+    {...l, maxzoom: Math.min(l.maxzoom ?? 24, 15)},
+    ...((l.maxzoom ?? 24) > 15 ? [{...l, id: l.id + "-15", source: "det", minzoom: 15}] : [])]);
+  return st;
+}
+function neonBase() {
+  const F = ["Noto Sans Regular"], FM = ["Noto Sans Medium"];
+  const road = (id, kinds, color, core, glow, minzoom = 0, extra = {}) => [
+    {id: id + "-glow", type: "line", source: "nyc", "source-layer": "roads", minzoom, filter: ["all", ["in", ["get", "kind"], ["literal", kinds]], ["!", ["to-boolean", ["get", "is_tunnel"]]]],
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": color, "line-blur": ["interpolate", ["exponential", 1.6], ["zoom"], 10, glow[0] * .8, 18, glow[1] * .8],
+        "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, glow[0], 18, glow[1]], "line-opacity": .32, ...extra}},
+    {id: id, type: "line", source: "nyc", "source-layer": "roads", minzoom, filter: ["in", ["get", "kind"], ["literal", kinds]],
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": color, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, core[0], 18, core[1]],
+        "line-opacity": ["case", ["to-boolean", ["get", "is_tunnel"]], .18, .95], ...extra}},
+  ];
+  return {
+    version: 8,
+    glyphs: HERE + "carte/fonts/{fontstack}/{range}.pbf",
+    sources: {nyc: {type: "vector", url: "pmtiles://" + HERE + "carte/nyc.pmtiles",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank">Protomaps</a>'},
+      det: {type: "vector", url: "pmtiles://" + HERE + "carte/nyc-detail.pmtiles"}},
+    layers: [
+      {id: "bg", type: "background", paint: {"background-color": "#05061a"}},
+      {id: "earth", type: "fill", source: "nyc", "source-layer": "earth", paint: {"fill-color": "#0b0d2b"}},
+      {id: "parks", type: "fill", source: "nyc", "source-layer": "landuse",
+        filter: ["in", ["get", "kind"], ["literal", ["park", "garden", "golf_course", "nature_reserve", "forest", "wood", "grass", "cemetery", "playground", "pitch"]]],
+        paint: {"fill-color": "#0d2a2c", "fill-opacity": .8}},
+      {id: "water", type: "fill", source: "nyc", "source-layer": "water", paint: {"fill-color": "#071640"}},
+      {id: "water-glow", type: "line", source: "nyc", "source-layer": "water", paint: {"line-color": "#19F0E8", "line-opacity": .25,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 5], "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 5]}},
+      {id: "buildings", type: "fill", source: "nyc", "source-layer": "buildings", minzoom: 13,
+        paint: {"fill-color": "#15184a", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 15, .7], "fill-outline-color": "#2a2f7a"}},
+      ...road("paths", ["path"], "#8C5BFF", [.3, 1.4], [1.5, 6], 13, {"line-opacity": .6}),
+      ...road("minor", ["minor_road", "other"], "#19F0E8", [.35, 2.6], [2, 12], 11),
+      ...road("major", ["major_road"], "#FFB21A", [.8, 4.5], [4, 20]),
+      ...road("highway", ["highway"], "#FF2E88", [1.2, 6], [6, 26]),
+      {id: "rail", type: "line", source: "nyc", "source-layer": "roads", minzoom: 12, filter: ["==", ["get", "kind"], "rail"],
+        paint: {"line-color": "#C6FF00", "line-opacity": .45, "line-width": 1, "line-dasharray": [2, 2]}},
+      {id: "transit", type: "line", source: "nyc", "source-layer": "transit", minzoom: 12,
+        paint: {"line-color": "#C6FF00", "line-opacity": .4, "line-width": 1, "line-dasharray": [2, 2]}},
+      {id: "road-names", type: "symbol", source: "nyc", "source-layer": "roads", minzoom: 14,
+        filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]],
+        layout: {"symbol-placement": "line", "text-field": ["get", "name"], "text-font": F, "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14], "text-max-angle": 30},
+        paint: {"text-color": "#fff8ec", "text-halo-color": "#05061a", "text-halo-width": 1.6, "text-opacity": .9}},
+      {id: "water-names", type: "symbol", source: "nyc", "source-layer": "water", minzoom: 10,
+        layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12, "text-letter-spacing": .1},
+        paint: {"text-color": "#5fd4ff", "text-halo-color": "#05061a", "text-halo-width": 1.2}},
+      {id: "hoods", type: "symbol", source: "nyc", "source-layer": "places", minzoom: 11.5,
+        filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "macrohood"]]],
+        layout: {"text-field": ["upcase", ["coalesce", ["get", "name:fr"], ["get", "name"]]], "text-font": FM, "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 16, 14],
+          "text-letter-spacing": .12, "text-max-width": 8},
+        paint: {"text-color": "#19F0E8", "text-halo-color": "#05061a", "text-halo-width": 1.8, "text-opacity": .85}},
+      {id: "cities", type: "symbol", source: "nyc", "source-layer": "places",
+        filter: ["in", ["get", "kind"], ["literal", ["locality", "region"]]], maxzoom: 13,
+        layout: {"text-field": ["coalesce", ["get", "name:fr"], ["get", "name"]], "text-font": FM, "text-size": ["interpolate", ["linear"], ["zoom"], 9, 12, 13, 18], "text-letter-spacing": .05},
+        paint: {"text-color": "#FFE600", "text-halo-color": "#000", "text-halo-width": 2}},
+    ]
+  };
+}
+
+function initMap() {
+  if (map || !window.maplibregl || !window.pmtiles) return;
+  const proto = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", proto.tile);
+  ["nyc.pmtiles", "nyc-detail.pmtiles"].forEach(f => proto.add(new pmtiles.PMTiles(new WholeFileSource(HERE + "carte/" + f))));
+  map = new maplibregl.Map({container: "map", style: neonStyle(), center: [-73.9866, 40.7306], zoom: 12,
+    maxBounds: NYC_BOUNDS, minZoom: 9, maxZoom: 19.5, attributionControl: {compact: true}, dragRotate: false, pitchWithRotate: false});
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({showCompass: false}), "bottom-left");
+  map.on("click", async e => {
+    if (!pinning) return;
+    pinMode(false);
+    const {lat, lng} = e.lngLat;
+    placeSheet({lat, lng, address: "…"});
+    const a = await revgeo(lat, lng);
+    const f = $("#f-addr"); if (f && f.value === "…") f.value = a || "";
+  });
+  map.on("error", e => console.warn("carte", e.error?.message || e));
+  map.once("load", () => renderPins(true));
+}
+function pinMode(on) { pinning = on; $("#v-map").classList.toggle("pin-mode", on); if (on) toast("Touche la carte à l'endroit voulu"); }
+let meMarker = null;
+function locateMe() {
+  if (!map || !navigator.geolocation) return toast("Position indisponible");
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.longitude, p.coords.latitude];
+    if (!meMarker) { const el = document.createElement("div"); el.className = "me-dot"; meMarker = new maplibregl.Marker({element: el}); }
+    meMarker.setLngLat(ll).addTo(map);
+    map.flyTo({center: ll, zoom: Math.max(map.getZoom(), 15)});
+  }, () => toast("Position indisponible"), {enableHighAccuracy: true, timeout: 10000});
+}
+function pinEl(kind, past, label) {
+  const k = KINDS[kind], el = document.createElement("div");
+  el.className = "pin-wrap";
+  el.innerHTML = `<div class="pin-in"><div class="pin ${past ? "past" : ""}" style="--cc:${k.c}"><span>${k.e}</span></div>${label ? `<div class="pin-date">${esc(label)}</div>` : ""}</div>`;
+  return el;
+}
+function mapItems() {
+  const t = today(), out = [];
+  live(S.places).filter(p => p.lat != null).forEach(p => out.push({kind: p.kind, o: p, coll: "places"}));
+  live(S.events).filter(e => e.lat != null).forEach(e => out.push({kind: "event", o: e, coll: "events", past: evLast(e) < t}));
+  return out;
+}
+function renderFilters() {
+  const n = k => mapItems().filter(x => x.kind === k).length;
+  $("#map-filters").innerHTML = Object.entries(KINDS).filter(([k]) => k !== "lieu" || n(k)).map(([k, v]) =>
+    `<button class="chip ${filt[k] ? "on" : ""}" style="--cc:${v.c}" onclick="toggleFilt('${k}')"><i></i>${v.pl || v.n + "s"} · ${n(k)}</button>`).join("");
+}
+function toggleFilt(k) { filt[k] = filt[k] ? 0 : 1; localStorage.setItem(KEY + ":filt", JSON.stringify(filt)); render(); }
+function popupHtml(it) {
+  const o = it.o, k = KINDS[it.kind];
+  let body = "";
+  if (it.kind === "event") body = `<div class="muted">${esc(fmtLong(o.date))}${o.until && o.until > o.date ? " → " + esc(fmtLong(o.until)) : ""}${o.time ? " · " + esc(o.time) : ""}${o.end ? "–" + esc(o.end) : ""}</div>
+    <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${o.type ? `<span class="tag">${esc(o.type)}</span>` : ""}${regBtn(o)}</div>`;
+  if (it.kind === "logement") body = `<div class="muted">${o.price ? trip(+o.price) + " / mois · " : ""}${esc(o.status || "À voir")}</div>`;
+  if (it.kind === "contact") {
+    const ppl = live(S.people).filter(p => p.placeId === o.id);
+    body = ppl.length ? `<div class="muted">${ppl.map(p => "👤 " + esc(p.name)).join("<br>")}</div>` : "";
+  }
+  return `<b>${k.e} ${esc(o.name || o.title)}</b>${o.address ? `<div class="faint" style="font-size:12px;margin:2px 0 4px">${esc(o.address)}</div>` : ""}${body}
+    ${o.note ? `<div style="margin-top:6px;font-size:12.5px">${esc(o.note).slice(0, 220)}</div>` : ""}
+    <div class="pop-acts">
+      <button class="btn sm" onclick="${it.kind === "event" ? `eventSheet('${o.id}')` : `placeSheet('${o.id}')`}">Modifier</button>
+      ${o.url ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(extUrl(o.url))}">${it.kind === "logement" ? "Voir l'annonce" : "Lien"} ↗</a>` : ""}
+      <a class="btn sm" target="_blank" rel="noopener" href="${dirUrl(o)}">Itinéraire</a></div>`;
+}
+let markers = {};
+function renderPins(fit) {
+  if (!map) return;
+  Object.values(markers).forEach(m => m.remove()); markers = {};
+  const items = mapItems().filter(x => filt[x.kind]);
+  items.forEach(it => {
+    const label = it.kind === "event" ? fmtDay(it.o.date, {day: "numeric", month: "short"}) : it.kind === "logement" && it.o.price ? trip(+it.o.price) : "";
+    const pop = new maplibregl.Popup({offset: [0, -30], maxWidth: "300px", closeButton: true});
+    pop.on("open", () => pop.setHTML(popupHtml(it)));
+    const el = pinEl(it.kind, it.past, label); if (it.kind === "event") { const c = evClass(it.o); if (c) el.classList.add(c); }
+    const m = new maplibregl.Marker({element: el, anchor: "bottom"})
+      .setLngLat([it.o.lng, it.o.lat]).setPopup(pop).addTo(map);
+    if (it.past) m.getElement().style.zIndex = 0;
+    markers[it.o.id] = m;
+  });
+  if (fit && items.length) {
+    const b = new maplibregl.LngLatBounds();
+    items.forEach(i => b.extend([i.o.lng, i.o.lat]));
+    map.fitBounds(b, {padding: 80, maxZoom: 14, duration: 0});
+  }
+}
+function focusPin(id) {
+  go("map");
+  setTimeout(() => {
+    const m = markers[id]; if (!m) return;
+    map.flyTo({center: m.getLngLat(), zoom: Math.max(map.getZoom(), 15)});
+    if (!m.getPopup().isOpen()) m.togglePopup();
+  }, 120);
+}
+function renderPlaceList() {
+  const q = ($("#place-q")?.value || "").toLowerCase(), t = today();
+  const items = [
+    ...live(S.places).map(p => ({kind: p.kind, o: p, sort: "1" + (p.name || "")})),
+    ...live(S.events).filter(e => evLast(e) >= t).map(e => ({kind: "event", o: e, sort: "0" + e.date + (e.time || "")}))]
+    .filter(x => filt[x.kind])
+    .filter(x => !q || JSON.stringify(x.o).toLowerCase().includes(q))
+    .sort((a, b) => a.sort.localeCompare(b.sort));
+  $("#side-title").firstChild.textContent = `Adresses · ${items.length} `;
+  $("#place-list").innerHTML = items.length ? items.map(x => {
+    const o = x.o, k = KINDS[x.kind];
+    const sub = x.kind === "event" ? fmtLong(o.date) + (o.time ? " · " + o.time : "") : o.address || "";
+    const meta = [x.kind === "logement" && o.price ? `<span class="tag">${trip(+o.price)}/mois</span>` : "",
+      x.kind === "logement" ? `<span class="tag">${esc(o.status || "À voir")}</span>` : "",
+      o.lat == null ? `<span class="tag" style="color:var(--orange)">pas épinglé</span>` : ""].join("");
+    return `<div class="item" style="--cc:${k.c}" onclick="${o.lat != null ? `focusPin('${o.id}')` : x.kind === "event" ? `eventSheet('${o.id}')` : `placeSheet('${o.id}')`}">
+      <div class="badge">${k.e}</div><div class="grow"><div class="t">${esc(o.name || o.title)}</div><div class="s">${esc(sub)}</div>
+      ${meta ? `<div class="meta">${meta}</div>` : ""}</div></div>`;
+  }).join("") : `<div class="empty">Rien ici pour l'instant.<br>Ajoute une adresse, ou épingle un endroit sur la carte.</div>`;
+}
+
+/* feuille : adresse (contact, logement, lieu) */
+function placeSheet(idOrInit) {
+  const ex = typeof idOrInit === "string" ? S.places.find(p => p.id === idOrInit) : null;
+  const o = ex ? {...ex} : {id: uid(), kind: "contact", ...(idOrInit || {})};
+  placeSheet.linkPerson = null;
+  geoPick = o.lat != null ? {lat: o.lat, lng: o.lng} : null;
+  const kindBtns = Object.entries(KINDS).map(([k, v]) =>
+    `<button type="button" class="${o.kind === k ? "on" : ""}" style="--cc:${v.c}" onclick="placeKind('${k}')">${v.e} ${v.n}</button>`).join("");
+  const ppl = live(S.people).filter(p => p.placeId === o.id);
+  openSheet(`<h3>${ex ? "Modifier l'adresse" : "Nouvelle adresse"}</h3>
+    <label>Type</label><div class="kind-pick" id="kind-pick">${kindBtns}</div>
+    <label>Nom</label><input id="f-name" value="${esc(o.name)}" placeholder="ex. Bureau de la prod, studio à Bushwick…">
+    ${geoField(o.address, o.lat != null)}
+    <div id="f-kindbox"></div>
+    <label>Lien</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
+    <label>Notes</label><textarea id="f-note">${esc(o.note)}</textarea>
+    ${ppl.length ? `<label>Personnes à cette adresse</label>${ppl.map(p => `<span class="tag" style="margin:0 4px 4px 0;cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}` : ""}
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer cette adresse ?')){remove('places','${o.id}');closeSheet()}">Supprimer</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePlace('${o.id}')">Enregistrer</button></div>`);
+  placeSheet.cur = o; placeKind(o.kind, true);
+  if (!ex) setTimeout(() => $("#f-name").focus(), 50);
+}
+function placeKind(k, first) {
+  const o = placeSheet.cur;
+  if (k === "event") {   // un événement a sa propre fiche (date, heure…)
+    const init = {title: val("f-name"), address: val("f-addr"), url: val("f-url"), note: val("f-note"), ...(geoPick || {})};
+    return eventSheet(null, null, init);
+  }
+  o.kind = k;
+  $$("#kind-pick button").forEach((b, i) => b.classList.toggle("on", Object.keys(KINDS)[i] === k));
+  const box = $("#f-kindbox");
+  if (k === "logement") box.innerHTML = `<div class="row2">
+      <div><label>Loyer (${S.settings.cur} / mois)</label><input id="f-price" type="number" inputmode="decimal" value="${esc(o.price)}"></div>
+      <div><label>Où j'en suis</label><select id="f-status">${LOG_STATUS.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
+    <div class="row2"><div><label>Dispo à partir du</label><input id="f-from" type="date" value="${esc(o.from)}"></div>
+      <div><label>Contact du proprio</label><input id="f-owner" value="${esc(o.owner)}" placeholder="nom, tél., e-mail"></div></div>`;
+  else if (k === "contact") box.innerHTML = live(S.people).length || !first ? `<label>Relier à quelqu'un de ma liste</label>
+      <select id="f-person"><option value="">—</option>${live(S.people).map(p => `<option value="${p.id}" ${p.placeId === o.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : "";
+  else box.innerHTML = `<label>Catégorie</label><input id="f-cat" value="${esc(o.cat)}" placeholder="bar, salle de projection, café pour bosser…">`;
+}
+function savePlace(id) {
+  const o = placeSheet.cur, name = val("f-name");
+  if (!name) return $("#f-name").focus();
+  Object.assign(o, {name, address: val("f-addr"), url: val("f-url"), note: val("f-note")});
+  if (geoPick) Object.assign(o, geoPick);
+  if (o.kind === "logement") Object.assign(o, {price: val("f-price"), status: val("f-status"), from: val("f-from"), owner: val("f-owner")});
+  if (o.kind === "lieu") o.cat = val("f-cat");
+  const pid = $("#f-person")?.value || placeSheet.linkPerson;
+  placeSheet.linkPerson = null;
+  upsert("places", o);
+  if (pid) { const p = S.people.find(x => x.id === pid); if (p && p.placeId !== o.id) upsert("people", {...p, placeId: o.id}); }
+  closeSheet(); toast(o.lat != null ? "Adresse épinglée" : "Adresse enregistrée (pas encore épinglée)");
+  if (o.lat != null && tab === "map") focusPin(o.id);
+}
+
+/* ------------------------------------------------------------------ À CONTACTER */
+let pFilter = localStorage.getItem(KEY + ":pf") || "open";
+function renderPeople() {
+  const fl = [["open", "En cours"], ["todo", "À contacter"], ["followup", "À relancer"], ["meet", "RDV"], ["done", "Fait"], ["all", "Tous"]];
+  $("#people-filter").innerHTML = fl.map(([k, n]) => `<button class="${pFilter === k ? "on" : ""}" onclick="pFilter='${k}';localStorage.setItem(KEY+':pf','${k}');renderPeople()">${n}</button>`).join("");
+  const q = ($("#people-q")?.value || "").toLowerCase(), t = today();
+  let list = live(S.people).filter(p => pFilter === "all" || (pFilter === "open" ? p.status !== "done" : p.status === pFilter))
+    .filter(p => !q || JSON.stringify(p).toLowerCase().includes(q));
+  const rank = p => (p.status === "done" ? "9" : "0") + (p.due || "9999") + (p.name || "");
+  list.sort((a, b) => rank(a).localeCompare(rank(b)));
+  $("#people").innerHTML = list.length ? list.map(p => {
+    const st = P_STATUS.find(s => s.id === p.status) || P_STATUS[0];
+    const due = p.due ? (p.due < t && p.status !== "done" ? `<span class="tag late">⏰ ${fmtDay(p.due)}</span>`
+      : daysBetween(t, p.due) <= 2 && p.status !== "done" ? `<span class="tag soon">⏰ ${fmtDay(p.due)}</span>` : `<span class="tag">⏰ ${fmtDay(p.due)}</span>`) : "";
+    const place = p.placeId && S.places.find(x => x.id === p.placeId && !x.deleted);
+    const ch = linkTags(migratePerson(p));
+    return `<div class="person ${p.status === "done" ? "done" : ""}">
+      <div class="hd"><button class="check ${p.status === "done" ? "on" : ""}" title="Marquer comme fait" onclick="togglePerson('${p.id}')">${p.status === "done" ? "✓" : ""}</button>
+        <div class="grow" style="cursor:pointer" onclick="personSheet('${p.id}')"><div class="name">${esc(p.name)}</div>
+        <div class="role">${esc([p.role, p.company].filter(Boolean).join(" · "))}</div></div>
+        <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Changer l'étape">${st.n}</button></div>
+      ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>Je veux lui demander</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>Je peux lui proposer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
+      ${ch ? `<div class="links">${ch}</div>` : ""}
+      <div class="ft">${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Personne dans ce filtre." : "Ta liste est vide.<br>Ajoute les gens à contacter, ce que tu veux leur demander et ce que tu peux leur apporter."}</div>`;
+}
+function linkTags(p) {
+  const ls = LINKS.filter(l => p[l.id]).sort((a, b) => (b.id === p.prefer) - (a.id === p.prefer));
+  return ls.map(l => `<a class="lk lk-${l.id} ${l.id === p.prefer ? "pref" : ""}" href="${esc(l.href(p[l.id]))}" target="_blank" rel="noopener"
+    onclick="event.stopPropagation()" title="${l.n}${l.id === p.prefer ? " · à privilégier" : ""}"><i>${l.ic}</i>${esc(l.show(p[l.id]))}</a>`).join("");
+}
+function togglePerson(id) { const p = S.people.find(x => x.id === id); upsert("people", {...p, status: p.status === "done" ? "todo" : "done"}); }
+function cycleStatus(id) {
+  const p = S.people.find(x => x.id === id), i = P_STATUS.findIndex(s => s.id === p.status);
+  upsert("people", {...p, status: P_STATUS[(i + 1) % P_STATUS.length].id});
+}
+function personSheet(id) {
+  const ex = id && S.people.find(p => p.id === id);
+  const o = migratePerson(ex ? {...ex} : {id: uid(), status: "todo"});
+  const contacts = live(S.places).filter(p => p.kind === "contact" || p.id === o.placeId);
+  openSheet(`<h3>${ex ? esc(o.name) : "Quelqu'un à contacter"}</h3>
+    <div class="row2"><div><label>Nom</label><input id="f-name" value="${esc(o.name)}" placeholder="Prénom Nom"></div>
+      <div><label>Métier / rôle</label><input id="f-role" value="${esc(o.role)}" placeholder="productrice, 1er assistant…"></div></div>
+    <div class="row2"><div><label>Structure</label><input id="f-company" value="${esc(o.company)}" placeholder="boîte de prod, festival…"></div>
+      <div><label>Recommandé·e par</label><input id="f-via" value="${esc(o.via)}" placeholder="qui t'a donné le contact"></div></div>
+    <label>Je veux lui demander</label><textarea id="f-ask" placeholder="un stage sur le tournage de…, un café pour parler de…">${esc(o.ask)}</textarea>
+    <label>Je peux lui proposer</label><textarea id="f-offer" placeholder="mon court-métrage, un coup de main en régie, une traduction FR…">${esc(o.offer)}</textarea>
+    <div class="link-fields">${LINKS.map(l => `<div><label><span class="lk-ic lk-${l.id}">${l.ic}</span>${l.n}</label>
+      <input id="f-${l.id}" type="${l.type || "text"}" value="${esc(o[l.id])}" placeholder="${l.ph}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join("")}</div>
+    <label>À joindre plutôt par</label><div class="seg" id="f-prefer">${[["", "—"], ...LINKS.map(l => [l.id, l.n.split(" ")[0]])].map(([k, n]) =>
+      `<button type="button" data-k="${k}" class="${(o.prefer || "") === k ? "on" : ""}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${n}</button>`).join("")}</div>
+    <div class="row2"><div><label>Où j'en suis</label><select id="f-status">${P_STATUS.map(s => `<option value="${s.id}" ${o.status === s.id ? "selected" : ""}>${s.n}</option>`).join("")}</select></div>
+      <div><label>À faire / relancer le</label><input id="f-due" type="date" value="${esc(o.due)}"></div></div>
+    <label>Adresse sur la carte</label><select id="f-place"><option value="">—</option>${contacts.map(p => `<option value="${p.id}" ${o.placeId === p.id ? "selected" : ""}>${esc(p.name)}${p.address ? " · " + esc(p.address) : ""}</option>`).join("")}
+      <option value="__new">＋ Épingler une nouvelle adresse…</option></select>
+    <label>Notes</label><textarea id="f-note" placeholder="ce qu'on s'est dit, ses projets…">${esc(o.note)}</textarea>
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer ${esc(o.name)} de la liste ?')){remove('people','${o.id}');closeSheet()}">Supprimer</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePerson('${o.id}')">Enregistrer</button></div>`);
+  personSheet.cur = o;
+  if (!ex) setTimeout(() => $("#f-name").focus(), 50);
+}
+function savePerson() {
+  const o = personSheet.cur, name = val("f-name");
+  if (!name) return $("#f-name").focus();
+  const pl = $("#f-place").value;
+  Object.assign(o, {name, role: val("f-role"), company: val("f-company"), via: val("f-via"), ask: val("f-ask"), offer: val("f-offer"),
+    ...Object.fromEntries(LINKS.map(l => [l.id, val("f-" + l.id)])), prefer: $("#f-prefer .on")?.dataset.k || "", status: val("f-status"), due: val("f-due"), note: val("f-note"),
+    placeId: pl === "__new" ? o.placeId : pl});
+  upsert("people", o); closeSheet();
+  if (pl === "__new") { placeSheet({id: uid(), kind: "contact", name: o.company || o.name}); placeSheet.linkPerson = o.id; }
+  else toast("Enregistré");
+}
+
+/* ------------------------------------------------------------------ inscription aux événements */
+const evLast = e => e.until && e.until > e.date ? e.until : e.date;
+const evNeedsReg = e => e.reg !== "no";
+const evPending = e => evNeedsReg(e) && !e.registered && evLast(e) >= today();
+const evClass = e => e.registered ? "ev-ok" : evPending(e) ? "ev-todo" : "";
+function toggleReg(id) {
+  const e = S.events.find(x => x.id === id); if (!e) return;
+  upsert("events", {...e, registered: !e.registered});
+  toast(!e.registered ? "Inscrit ✓" : "Inscription retirée");
+}
+
+/* ------------------------------------------------------------------ billets / tickets joints (stockés sur l'appareil + Google Drive) */
+const FileStore = {
+  db: null,
+  open() {
+    return this.db || (this.db = new Promise((ok, ko) => {
+      const r = indexedDB.open("appleworm-files", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("files");
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    }));
+  },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((ok, ko) => { const t = db.transaction("files", mode), st = t.objectStore("files"), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); },
+  put(id, blob) { return this.tx("readwrite", st => st.put(blob, id)); },
+  get(id) { return this.tx("readonly", st => st.get(id)); },
+  del(id) { return this.tx("readwrite", st => st.delete(id)); },
+};
+async function addTickets(files) {
+  const o = eventSheet.cur; o.tickets = [...(o.tickets || [])];
+  for (const f of files) {
+    if (f.size > 15e6) { toast("Fichier trop lourd (15 Mo max)"); continue; }
+    const id = uid(); await FileStore.put(id, f);
+    o.tickets.push({id, name: f.name, type: f.type, size: f.size});
+  }
+  renderTicketList();
+}
+function renderTicketList() {
+  const o = eventSheet.cur, box = $("#f-tickets"); if (!box) return;
+  box.innerHTML = (o.tickets || []).map((t, i) => `<div class="ticket"><button type="button" class="tk-open" onclick="openTicket(eventSheet.cur.tickets[${i}])">
+      <i>${/pdf/.test(t.type) ? "📄" : /image/.test(t.type) ? "🖼️" : "🎫"}</i><span>${esc(t.name)}</span><small>${Math.max(1, Math.round((t.size || 0) / 1024))} Ko</small></button>
+      <button type="button" class="tk-del" title="Retirer" onclick="dropTicket(${i})">✕</button></div>`).join("")
+    || `<div class="faint" style="font-size:12.5px">Aucun billet joint.</div>`;
+}
+function dropTicket(i) { const o = eventSheet.cur; const [t] = o.tickets.splice(i, 1); if (t) { FileStore.del(t.id).catch(() => {}); Sync.dropFile(t); } renderTicketList(); }
+async function openTicket(t) {
+  const w = window.open("", "_blank");   // ouvert tout de suite (sinon bloqué sur iPhone), rempli ensuite
+  let blob = await FileStore.get(t.id).catch(() => null);
+  if (!blob && t.drive) blob = await Sync.fetchFile(t).catch(() => null);
+  if (!blob) { w && w.close(); return toast(t.drive ? "Connecte Google pour récupérer ce billet" : "Billet introuvable sur cet appareil"); }
+  const url = URL.createObjectURL(blob);
+  if (w) w.location.href = url; else location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60e3);
+}
+
+/* ------------------------------------------------------------------ AGENDA */
+let calMonth = today().slice(0, 7), calSel = null;
+function calMove(n) { const d = parseD(calMonth + "-01"); d.setMonth(d.getMonth() + n); calMonth = ymd(d).slice(0, 7); renderCal(); }
+function calToday() { calMonth = today().slice(0, 7); calSel = null; renderCal(); }
+function dayItems(d) {
+  const ev = live(S.events).filter(e => e.date <= d && d <= evLast(e)).sort((a, b) => (a.time || "").localeCompare(b.time || ""))
+    .map(e => ({t: "ev", o: e, c: e.registered ? "#3DFF8A" : KINDS.event.c, cls: evClass(e), label: (e.time && d === e.date ? e.time + " " : "") + e.title}));
+  const rel = live(S.people).filter(p => p.due === d && p.status !== "done").map(p => ({t: "p", o: p, c: "#FA114F", label: "⏰ " + p.name}));
+  return [...ev, ...rel];
+}
+function renderCal() {
+  const first = parseD(calMonth + "-01"), t = today(), s = S.settings;
+  $("#cal-title").textContent = first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}).replace(/^./, c => c.toUpperCase());
+  const start = addDays(calMonth + "-01", -((first.getDay() + 6) % 7));
+  let h = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i);
+    if (i >= 35 && d.slice(0, 7) !== calMonth) break;
+    const it = dayItems(d);
+    h += `<div class="day ${d.slice(0, 7) !== calMonth ? "out" : ""} ${d >= s.start && d <= s.end ? "trip" : ""} ${d === t ? "today" : ""} ${d === calSel ? "sel" : ""}"
+      onclick="calPick('${d}')" ondblclick="eventSheet(null,'${d}')"><div class="n">${+d.slice(8)}</div>
+      ${it.slice(0, 3).map(x => `<div class="ev ${x.cls || ""}" style="--cc:${x.c}">${esc(x.label)}</div>`).join("")}${it.length > 3 ? `<div class="more">+${it.length - 3}</div>` : ""}</div>`;
+  }
+  $("#cal").innerHTML = h;
+  renderAgenda();
+}
+function calPick(d) { calSel = calSel === d ? null : d; renderCal(); if (innerWidth < 821) $("#agenda").scrollIntoView({behavior: "smooth", block: "start"}); }
+function regBtn(e) {
+  if (!evNeedsReg(e) && !e.registered) return `<span class="tag">sans inscription</span>`;
+  return `<button class="tag regbtn ${e.registered ? "on" : ""}" onclick="event.stopPropagation();toggleReg('${e.id}')">${e.registered ? "☑ Inscrit" : "☐ Inscrit ?"}</button>`;
+}
+function renderAgenda() {
+  const t = today();
+  let days;
+  if (calSel) { days = [calSel]; $("#agenda-title").innerHTML = `${esc(fmtLong(calSel))} <span class="right"><button class="btn sm primary" onclick="eventSheet(null,'${calSel}')">＋ Ajouter</button></span>`; }
+  else {
+    const set = new Set([...live(S.events).map(e => e.date < t && evLast(e) >= t ? t : e.date), ...live(S.people).filter(p => p.due && p.status !== "done").map(p => p.due)].filter(d => d >= t));
+    days = [...set].sort().slice(0, 30); $("#agenda-title").textContent = "À venir";
+  }
+  const h = days.map(d => {
+    const it = dayItems(d);
+    return (calSel ? "" : `<div class="agenda-day">${esc(fmtLong(d))}${d === t ? " · aujourd'hui" : ""}</div>`) + "" + (``) + (it.length ? it.map(x => x.t === "ev"
+      ? `<div class="item ${x.cls}" style="--cc:${x.c}" onclick="eventSheet('${x.o.id}')"><div class="badge">${x.o.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(x.o.title)}</div>
+         <div class="s">${esc([x.o.until && x.o.until > x.o.date ? "jusqu'au " + fmtDay(x.o.until) : "", x.o.time && x.o.time + (x.o.end ? "–" + x.o.end : ""), x.o.type, x.o.address].filter(Boolean).join(" · "))}</div>
+         <div class="meta">${regBtn(x.o)}${(x.o.tickets || []).length ? `<span class="tag">🎫 ${x.o.tickets.length} billet${x.o.tickets.length > 1 ? "s" : ""}</span>` : ""}
+         ${x.o.lat != null ? `<button class="tag" onclick="event.stopPropagation();focusPin('${x.o.id}')">📍 Carte</button>` : ""}</div></div></div>`
+      : `<div class="item" style="--cc:${x.c}" onclick="personSheet('${x.o.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Relancer ${esc(x.o.name)}</div>
+         <div class="s">${esc(x.o.ask || x.o.role || "")}</div></div></div>`).join("") : `<div class="empty" style="padding:12px">Rien de prévu.</div>`);
+  }).join("");
+  $("#agenda").innerHTML = h || `<div class="empty">Aucun événement à venir.<br>Ajoute les projections, festivals et soirées où tu veux aller.</div>`;
+}
+function eventSheet(id, date, init) {
+  const ex = id && S.events.find(e => e.id === id);
+  const o = ex ? {...ex} : {id: uid(), date: date || (today() < S.settings.start ? S.settings.start : today()), type: "Projection", ...(init || {})};
+  geoPick = o.lat != null ? {lat: o.lat, lng: o.lng} : null;
+  openSheet(`<h3>${ex ? "Modifier l'événement" : "Nouvel événement"}</h3>
+    <label>Quoi</label><input id="f-title" value="${esc(o.title)}" placeholder="ex. Projection Tribeca, soirée IFP…">
+    <div class="row2"><div><label>Date</label><input id="f-date" type="date" value="${esc(o.date)}"></div>
+      <div><label>Jusqu'au (plusieurs jours)</label><input id="f-until" type="date" value="${esc(o.until)}"></div></div>
+    <div class="row3"><div><label>Début</label><input id="f-time" type="time" value="${esc(o.time)}"></div><div><label>Fin</label><input id="f-end" type="time" value="${esc(o.end)}"></div>
+      <div><label>Type</label><select id="f-type">${EV_TYPES.map(t => `<option ${o.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div></div>
+    <div class="row2"><div><label>Inscription</label><select id="f-reg">${[["yes", "Requise"], ["check", "À vérifier"], ["no", "Pas besoin"]].map(([k, n]) => `<option value="${k}" ${(o.reg || "yes") === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div><label>&nbsp;</label><label class="regcheck"><input type="checkbox" id="f-registered" ${o.registered ? "checked" : ""}><span>Je suis inscrit·e</span></label></div></div>
+    <label>Billets / tickets</label><div id="f-tickets" class="tickets"></div>
+    <label class="btn sm" style="margin-top:8px;display:inline-flex;color:var(--text)">🎫 Joindre un billet…<input type="file" hidden multiple accept="image/*,application/pdf,.pkpass" onchange="addTickets([...this.files]);this.value=''"></label>
+    ${geoField(o.address, o.lat != null)}
+    <label>Lien (billets, page de l'événement)</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
+    <label>Notes (qui y sera, dress code…)</label><textarea id="f-note">${esc(o.note)}</textarea>
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer cet événement ?')){remove('events','${o.id}');closeSheet()}">Supprimer</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveEvent()">Enregistrer</button></div>`);
+  eventSheet.cur = o; renderTicketList();
+  if (!ex) setTimeout(() => $("#f-title").focus(), 50);
+}
+function saveEvent() {
+  const o = eventSheet.cur, title = val("f-title");
+  if (!title) return $("#f-title").focus();
+  if (!val("f-date")) return $("#f-date").focus();
+  const until = val("f-until");
+  Object.assign(o, {title, date: val("f-date"), until: until > val("f-date") ? until : "", time: val("f-time"), end: val("f-end"), type: val("f-type"),
+    reg: val("f-reg"), registered: $("#f-registered").checked, address: val("f-addr"), url: val("f-url"), note: val("f-note")});
+  if (geoPick) Object.assign(o, geoPick);
+  upsert("events", o); closeSheet(); toast("Événement enregistré");
+  if (tab === "cal") { calMonth = o.date.slice(0, 7); renderCal(); }
+}
+
+/* ------------------------------------------------------------------ BUDGET (façon TravelSpend) */
+function allocations() {   // montant (monnaie du voyage) par jour ; une dépense « répartie » compte un peu chaque jour
+  const out = {};
+  live(S.expenses).forEach(e => {
+    const v = toCur(+e.amount || 0, e.currency || S.settings.cur, S.settings.cur), n = Math.max(1, +e.spread || 1);
+    for (let i = 0; i < n; i++) { const d = addDays(e.date, i); out[d] = (out[d] || 0) + v / n; }
+  });
+  return out;
+}
+function ring(frac, color, size = 74) {
+  const r = size / 2 - 7, c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, frac));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--field)" stroke-width="9" fill="none"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${color}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
+}
+function renderBudget() {
+  const s = S.settings, t = today(), al = allocations();
+  const total = +s.total || 0, nDays = daysBetween(s.start, s.end) + 1, daily = total / nDays;
+  const spent = Object.values(al).reduce((a, b) => a + b, 0);
+  const elapsed = Math.min(nDays, Math.max(0, daysBetween(s.start, t) + 1)), left = Math.max(1, nDays - Math.max(0, elapsed - (al[t] ? 1 : 0)));
+  const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
+  const spentBeforeToday = Object.entries(al).filter(([d]) => d < t).reduce((a, [, v]) => a + v, 0);
+  const todayBudget = Math.max(0, (total - spentBeforeToday) / daysLeftIncl);
+  const spentToDate = Object.entries(al).filter(([d]) => d <= t).reduce((a, [, v]) => a + v, 0);
+  const todaySpent = al[t] || 0, avg = elapsed ? spentToDate / elapsed : 0, proj = avg * nDays;
+  void left;
+  $("#budget-stats").innerHTML = `
+    <div class="card stat"><div class="k">Aujourd'hui</div><div class="ring-wrap">${ring(todayBudget ? todaySpent / todayBudget : 0, todaySpent > todayBudget ? "var(--red)" : "var(--lime)")}
+      <div><div class="big num">${trip(todaySpent)}</div><div class="sub">sur ${trip(todayBudget)} dispo aujourd'hui</div></div></div></div>
+    <div class="card stat"><div class="k">Reste par jour</div><div class="big num" style="color:${todayBudget < daily ? "var(--orange)" : "var(--green)"}">${trip(todayBudget)}</div>
+      <div class="sub">prévu au départ : ${trip(daily)} / jour · ${daysLeftIncl} j restants</div></div>
+    <div class="card stat"><div class="k">Dépensé</div><div class="big num">${trip(spent)}</div>
+      <div class="bar" style="margin:8px 0 4px"><i style="width:${Math.min(100, total ? spent / total * 100 : 0)}%;--cc:${spent > total ? "var(--red)" : "var(--accent)"}"></i></div>
+      <div class="sub">sur ${trip(total)} · reste ${trip(total - spent)} (${home(total - spent)})</div></div>
+    <div class="card stat"><div class="k">Moyenne / jour</div><div class="big num">${trip(avg)}</div>
+      <div class="sub">${elapsed ? `à ce rythme : ${trip(proj)} au total <b style="color:${proj > total ? "var(--red)" : "var(--green)"}">${proj > total ? "▲ " + trip(proj - total) + " de trop" : "▼ " + trip(total - proj) + " d'avance"}</b>` : `le voyage commence le ${fmtDay(s.start)}`}</div></div>`;
+  // 14 jours
+  const days = [...Array(14)].map((_, i) => addDays(t, i - 13)), mx = Math.max(daily * 1.3, ...days.map(d => al[d] || 0)) || 1;
+  $("#spark-legend").textContent = `ligne = ${trip(daily)} / jour`;
+  $("#spark").innerHTML = `<div class="spark-line"><div class="lim" style="bottom:${daily / mx * 90}px"></div><div class="spark">${days.map(d =>
+    `<i class="${(al[d] || 0) > daily ? "over" : ""} ${d === t ? "today" : ""}" style="height:${(al[d] || 0) / mx * 100}%" title="${fmtDay(d)} : ${trip(al[d] || 0)}"></i>`).join("")}</div></div>
+    <div class="row muted" style="font-size:11px;margin-top:4px"><span>${fmtDay(days[0], {day: "numeric", month: "short"})}</span><span class="spacer"></span><span>aujourd'hui</span></div>`;
+  // catégories
+  const byCat = {};
+  live(S.expenses).forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + toCur(+e.amount || 0, e.currency || s.cur, s.cur));
+  const cmax = Math.max(1, ...Object.values(byCat));
+  $("#cats").innerHTML = Object.keys(byCat).length ? CATS.filter(c => byCat[c.id]).sort((a, b) => byCat[b.id] - byCat[a.id]).map(c =>
+    `<div class="cat-row"><div class="ico">${c.e}</div><div><div class="lbl"><span>${c.n}</span><span class="num muted">${spent ? Math.round(byCat[c.id] / spent * 100) : 0} %</span></div>
+      <div class="bar"><i style="width:${byCat[c.id] / cmax * 100}%;--cc:${c.c}"></i></div></div><div class="num" style="font-weight:600">${trip(byCat[c.id])}</div></div>`).join("")
+    : `<div class="empty">Pas encore de dépense.</div>`;
+  // liste
+  const by = {};
+  live(S.expenses).forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  const ds = Object.keys(by).sort().reverse();
+  $("#exp-list").innerHTML = ds.length ? ds.map(d => {
+    const tot = by[d].reduce((a, e) => a + toCur(+e.amount || 0, e.currency || s.cur, s.cur), 0);
+    return `<div class="day-total"><span>${esc(fmtLong(d))}</span><span class="${(al[d] || 0) > daily ? "over" : ""}">${trip(tot)}</span></div>` + by[d].map(e => {
+      const c = CATS.find(x => x.id === e.cat) || CATS[CATS.length - 1], v = +e.amount || 0, cur = e.currency || s.cur;
+      return `<div class="exp" onclick="expenseSheet('${e.id}')"><div class="ico" style="--cc:${c.c}">${c.e}</div>
+        <div class="grow"><div style="font-weight:600">${esc(e.note || c.n)}</div><div class="muted" style="font-size:12px">${c.n}${+e.spread > 1 ? ` · réparti sur ${e.spread} j` : ""}</div></div>
+        <div class="amt num">${money(v, cur)}<small>${cur === s.cur ? money(toCur(v, cur, s.home), s.home) : money(toCur(v, cur, s.cur), s.cur)}</small></div></div>`;
+    }).join("");
+  }).join("") : `<div class="empty">Note ici chaque dépense : café, MetroCard, loyer…<br>Le budget par jour se recalcule tout seul.</div>`;
+}
+let expCat = "resto";
+function expenseSheet(id) {
+  const ex = id && S.expenses.find(e => e.id === id), s = S.settings;
+  const o = ex ? {...ex} : {id: uid(), date: today(), currency: s.cur, cat: expCat, spread: 1};
+  openSheet(`<h3>${ex ? "Modifier la dépense" : "Nouvelle dépense"}</h3>
+    <div class="row" style="margin-top:12px"><input id="f-amount" class="amount-input num" type="number" inputmode="decimal" step="0.01" value="${esc(o.amount)}" placeholder="0">
+      <select id="f-cur" style="width:96px;font-size:18px;font-weight:600">${[s.cur, s.home].map(c => `<option ${o.currency === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+    <div class="muted num" id="f-conv" style="text-align:center;font-size:12.5px;margin-top:6px"></div>
+    <label>Catégorie</label><div class="cat-pick" id="cat-pick">${CATS.map(c => `<button type="button" style="--cc:${c.c}" class="${o.cat === c.id ? "on" : ""}" data-c="${c.id}"><span>${c.e}</span>${c.n}</button>`).join("")}</div>
+    <label>Note</label><input id="f-note" value="${esc(o.note)}" placeholder="ex. bagel + café, MetroCard 7 jours…">
+    <div class="row2"><div><label>Date</label><input id="f-date" type="date" value="${esc(o.date)}"></div>
+      <div><label>Répartir sur (jours)</label><input id="f-spread" type="number" min="1" inputmode="numeric" value="${esc(o.spread || 1)}" title="ex. un loyer mensuel : 30"></div></div>
+    <div class="faint" style="font-size:12px;margin-top:6px">Répartir : pour un loyer ou un abonnement, le montant compte un peu chaque jour au lieu de tout plomber d'un coup.</div>
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="remove('expenses','${o.id}');closeSheet()">Supprimer</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveExpense()">Enregistrer</button></div>`);
+  expenseSheet.cur = o;
+  $$("#cat-pick button").forEach(b => b.onclick = () => { o.cat = b.dataset.c; $$("#cat-pick button").forEach(x => x.classList.toggle("on", x === b)); if (b.dataset.c === "loyer" && +$("#f-spread").value <= 1) $("#f-spread").value = 30; });
+  const conv = () => { const v = +$("#f-amount").value || 0, c = $("#f-cur").value, other = c === s.cur ? s.home : s.cur;
+    $("#f-conv").textContent = v ? `≈ ${money(toCur(v, c, other), other)} · 1 ${s.cur} = ${s.rate} ${s.home}` : `1 ${s.cur} = ${s.rate} ${s.home}`; };
+  $("#f-amount").oninput = conv; $("#f-cur").onchange = conv; conv();
+  setTimeout(() => $("#f-amount").focus(), 60);
+}
+function saveExpense() {
+  const o = expenseSheet.cur, v = parseFloat(String($("#f-amount").value).replace(",", "."));
+  if (!v) return $("#f-amount").focus();
+  Object.assign(o, {amount: v, currency: val("f-cur"), note: val("f-note"), date: val("f-date") || today(), spread: Math.max(1, parseInt(val("f-spread")) || 1)});
+  expCat = o.cat; upsert("expenses", o); closeSheet(); toast("Dépense ajoutée");
+}
+
+/* ------------------------------------------------------------------ RÉGLAGES */
+function settingsSheet() {
+  const s = S.settings;
+  openSheet(`<h3>Réglages</h3><div class="lead">Ton séjour et ton budget.</div>
+    <div class="row3"><div><label>Arrivée à New York</label><input id="s-start" type="date" value="${s.start}"></div>
+      <div><label>Heure du vol aller</label><input id="s-time" type="time" value="${s.flight || ""}"></div>
+      <div><label>Retour</label><input id="s-end" type="date" value="${s.end}"></div></div>
+    <div class="row2"><div><label>Budget total du séjour</label><input id="s-total" type="number" inputmode="decimal" value="${s.total}"></div>
+      <div><label>Monnaie du budget</label><select id="s-cur">${["USD", "EUR"].map(c => `<option ${s.cur === c ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
+    <div class="row2"><div><label>Monnaie de chez toi</label><select id="s-home">${["EUR", "USD", "CHF", "GBP", "CAD"].map(c => `<option ${s.home === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+      <div><label>Taux (1 ${s.cur} = … ${s.home})</label><input id="s-rate" type="number" step="0.0001" value="${s.rate}" ${s.rateAuto ? "disabled" : ""}></div></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-auto" style="width:auto" ${s.rateAuto ? "checked" : ""} onchange="$('#s-rate').disabled=this.checked"> Taux mis à jour automatiquement chaque jour${s.rateDate ? ` (dernier : ${fmtDay(s.rateDate)})` : ""}</label>
+    <label>Sauvegarde</label><div class="row"><button class="btn sm" onclick="exportData()">Exporter (fichier)</button>
+      <label class="btn sm" style="margin:0;color:var(--text)">Importer…<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
+    <div class="foot"><button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveSettings()">Enregistrer</button></div>`);
+}
+function saveSettings() {
+  const start = val("s-start"), end = val("s-end");
+  if (!start || !end || end < start) return toast("Vérifie les dates");
+  const auto = $("#s-auto").checked, cur = val("s-cur"), homeC = val("s-home");
+  const curChanged = cur !== S.settings.cur || homeC !== S.settings.home;
+  setSettings({start, end, flight: val("s-time"), total: +val("s-total") || 0, cur, home: homeC, rateAuto: auto, rate: auto ? S.settings.rate : +val("s-rate") || 1, rateDate: curChanged ? "" : S.settings.rateDate});
+  closeSheet(); refreshRate(curChanged);
+}
+function exportData() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: "application/json"}));
+  a.download = `appleworm-${today()}.json`; a.click();
+}
+async function importData(f) {
+  if (!f) return;
+  try { const d = JSON.parse(await f.text()); S = merge(S, d); changed(); closeSheet(); toast("Importé"); } catch (e) { toast("Fichier illisible"); }
+}
+
+/* ------------------------------------------------------------------ fusion (deux appareils) */
+function merge(a, b) {
+  const out = {...a};
+  for (const c of ["places", "people", "events", "expenses", "prep"]) {
+    const m = new Map();
+    [...(a[c] || []), ...(b[c] || [])].forEach(x => { const y = m.get(x.id); if (!y || (x.updated || 0) > (y.updated || 0)) m.set(x.id, x); });
+    out[c] = [...m.values()];
+  }
+  out.settings = (b.settings?.updated || 0) > (a.settings?.updated || 0) ? {...a.settings, ...b.settings} : a.settings;
+  return out;
+}
+
+/* ------------------------------------------------------------------ SYNCHRO GOOGLE DRIVE (dossier caché de l'appli) */
+const Sync = {
+  token: null, exp: 0, fileId: localStorage.getItem(KEY + ":fid") || null, client: null, busy: false, last: 0, timer: 0, error: "",
+  scope: "https://www.googleapis.com/auth/drive.appdata",
+  get configured() { return !!CFG.GOOGLE_CLIENT_ID; },
+  get linked() { return localStorage.getItem(KEY + ":g") === "1"; },
+  init() {
+    try { const t = JSON.parse(localStorage.getItem(KEY + ":tok") || "null"); if (t && t.exp > NOW() + 60e3) { this.token = t.v; this.exp = t.exp; } } catch (e) {}
+    this.status();
+    if (this.token) this.run();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) this.run(); });
+    setInterval(() => { if (!document.hidden) this.run(); }, 90e3);
+  },
+  makeClient() {
+    if (this.client || !window.google?.accounts?.oauth2) return this.client;
+    this.client = google.accounts.oauth2.initTokenClient({client_id: CFG.GOOGLE_CLIENT_ID, scope: this.scope,
+      callback: r => {
+        if (r.error) { this.error = r.error; this.status(); return; }
+        this.token = r.access_token; this.exp = NOW() + (r.expires_in - 60) * 1000; this.error = "";
+        localStorage.setItem(KEY + ":tok", JSON.stringify({v: this.token, exp: this.exp})); localStorage.setItem(KEY + ":g", "1");
+        closeSheet(); toast("Google connecté"); this.run();
+      }});
+    return this.client;
+  },
+  connect() {
+    if (!this.configured) return syncSheet();
+    const c = this.makeClient(); if (!c) return toast("Google pas encore chargé, réessaie dans 2 s");
+    c.requestAccessToken({prompt: this.linked ? "" : "consent"});
+  },
+  disconnect() {
+    if (this.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(this.token, () => {});
+    this.token = null; localStorage.removeItem(KEY + ":tok"); localStorage.removeItem(KEY + ":g"); this.status(); closeSheet();
+  },
+  soon() { clearTimeout(this.timer); this.timer = setTimeout(() => this.run(), 2500); },
+  async pushFiles() {   // envoie dans le Drive les billets pas encore envoyés
+    for (const e of live(S.events)) for (const t of e.tickets || []) {
+      if (t.drive) continue;
+      const blob = await FileStore.get(t.id).catch(() => null); if (!blob) continue;
+      const fd = new FormData();
+      fd.append("metadata", new Blob([JSON.stringify({name: "billet-" + t.id, parents: ["appDataFolder"]})], {type: "application/json"}));
+      fd.append("file", blob);
+      const r = await (await this.api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {method: "POST", body: fd})).json();
+      const ev = S.events.find(x => x.id === e.id);
+      upsert("events", {...ev, tickets: ev.tickets.map(x => x.id === t.id ? {...x, drive: r.id} : x)});
+    }
+  },
+  async fetchFile(t) {
+    if (!this.token) throw new Error("hors ligne");
+    const blob = await (await this.api(`https://www.googleapis.com/drive/v3/files/${t.drive}?alt=media`)).blob();
+    const typed = t.type ? new Blob([blob], {type: t.type}) : blob;
+    await FileStore.put(t.id, typed); return typed;
+  },
+  dropFile(t) { if (t.drive && this.token) this.api(`https://www.googleapis.com/drive/v3/files/${t.drive}`, {method: "DELETE"}).catch(() => {}); },
+  async api(url, opt = {}) {
+    const r = await fetch(url, {...opt, headers: {Authorization: "Bearer " + this.token, ...(opt.headers || {})}});
+    if (r.status === 401) { this.token = null; localStorage.removeItem(KEY + ":tok"); throw new Error("auth"); }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r;
+  },
+  async run() {
+    if (!this.token || this.exp < NOW()) { this.token = null; this.status(); return; }
+    if (this.busy) return this.soon();
+    this.busy = true; this.status();
+    try {
+      if (!this.fileId) {
+        const q = encodeURIComponent("name='appleworm.json'");
+        const l = await (await this.api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json();
+        this.fileId = l.files?.[0]?.id || null;
+      }
+      let remote = null;
+      if (this.fileId) {
+        try { remote = await (await this.api(`https://www.googleapis.com/drive/v3/files/${this.fileId}?alt=media`)).json(); }
+        catch (e) { if (e.message === "auth") throw e; this.fileId = null; }
+      }
+      const merged = remote ? merge(S, remote) : S, body = JSON.stringify(merged);
+      if (JSON.stringify(merged) !== JSON.stringify(S)) { S = merged; persist(); render(); }
+      if (!remote || JSON.stringify(remote) !== body) {
+        if (this.fileId) await this.api(`https://www.googleapis.com/upload/drive/v3/files/${this.fileId}?uploadType=media`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
+        else {
+          const fd = new FormData();
+          fd.append("metadata", new Blob([JSON.stringify({name: "appleworm.json", parents: ["appDataFolder"]})], {type: "application/json"}));
+          fd.append("file", new Blob([body], {type: "application/json"}));
+          this.fileId = (await (await this.api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {method: "POST", body: fd})).json()).id;
+        }
+      }
+      if (this.fileId) localStorage.setItem(KEY + ":fid", this.fileId);
+      await this.pushFiles();
+      this.last = NOW(); this.error = "";
+    } catch (e) { this.error = e.message === "auth" ? "" : e.message; }
+    this.busy = false; this.status();
+  },
+  status() {
+    const dot = $("#sync-dot"), lbl = $("#sync-lbl");
+    dot.className = "dot " + (this.busy ? "busy" : this.error ? "err" : this.token ? "on" : "");
+    lbl.textContent = this.busy ? "Synchro…" : this.error ? "Erreur de synchro" : this.token ? (this.last ? "Synchronisé" : "Google connecté")
+      : this.linked ? "Reconnecter Google" : "Sur cet appareil";
+  }
+};
+function syncSheet() {
+  if (!Sync.configured) return openSheet(`<h3>Synchro Google</h3>
+    <div class="lead">Pour retrouver tes données sur ton iPhone et ici, l'appli les range dans un dossier caché de ton Google Drive (invisible dans Drive, rien d'autre n'est lu).</div>
+    <p class="muted" style="margin-top:10px">Il reste à créer l'identifiant Google de l'appli (une fois, 5 minutes) et à le coller dans <b>config.js</b>. Tant que ce n'est pas fait, tout est enregistré sur cet appareil seulement.</p>
+    <div class="foot"><button class="btn primary" onclick="closeSheet()">OK</button></div>`);
+  const lastTxt = Sync.last ? new Date(Sync.last).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}) : "";
+  openSheet(`<h3>Synchro Google</h3>
+    <div class="lead">Tes données sont rangées dans un dossier caché de ton Google Drive : ouvre l'appli sur ton iPhone et connecte le même compte pour tout retrouver.</div>
+    <div class="pill" style="margin-top:12px"><span class="dot ${Sync.token ? "on" : ""}"></span><b>${Sync.token ? "Connecté" : Sync.linked ? "Session expirée" : "Pas connecté"}</b>${lastTxt ? " · dernière synchro " + lastTxt : ""}</div>
+    ${Sync.error ? `<p style="color:var(--red);margin-top:10px">Dernière erreur : ${esc(Sync.error)}</p>` : ""}
+    <div class="foot">${Sync.linked ? `<button class="btn danger left" onclick="Sync.disconnect()">Déconnecter</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Fermer</button>
+      ${Sync.token ? `<button class="btn primary" onclick="Sync.run();closeSheet()">Synchroniser maintenant</button>` : `<button class="btn primary" onclick="Sync.connect()">Se connecter avec Google</button>`}</div>`);
+}
+
+/* ------------------------------------------------------------------ événements proposés (ajoutés une fois) */
+const SUGGESTED_EVENTS = [
+  {id: "sugg-bpl-litfilm", title: "LitFilm : « Talking Story » (doc sur Maxine Hong Kingston)", date: "2027-01-30", time: "18:00", end: "19:00", type: "Projection",
+    address: "Central Library, Dweck Center, 10 Grand Army Plaza, Brooklyn", lat: 40.6725, lng: -73.9683, url: "https://www.bklynlibrary.org/litfilm", reg: "yes",
+    note: "Gratuit, réservation obligatoire. Info relevée sur un agrégateur : à confirmer sur le site de la Brooklyn Public Library."},
+  {id: "sugg-alliance-anim", title: "Courts-métrages d'animation — L'Alliance New York", date: "2027-02-06", time: "10:30", type: "Projection",
+    address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, url: "https://lallianceny.org/events/", reg: "yes",
+    note: "Gratuit sur RSVP. Peut-être orienté jeune public : à vérifier. Bon lieu pour le réseau français à New York."},
+  {id: "sugg-moma-docfortnight", title: "Doc Fortnight (MoMA)", date: "2027-02-25", until: "2027-02-28", type: "Festival",
+    address: "MoMA, 11 W 53rd St, Manhattan", lat: 40.7614, lng: -73.9776, url: "https://www.moma.org/visit/film", reg: "check",
+    note: "Festival documentaire. Dates et gratuité à confirmer ; les billets cinéma du MoMA se retirent au comptoir."},
+  {id: "sugg-rdv-french-cinema", title: "Rendez-Vous with French Cinema", date: "2027-03-04", until: "2027-03-14", type: "Festival",
+    address: "Film at Lincoln Center, 165 W 65th St, Manhattan", lat: 40.7735, lng: -73.9835,
+    url: "https://www.filmlinc.org/daily/film-at-lincoln-center-unveils-winter-2027-lineup/", reg: "yes",
+    note: "Payant, mais idéal pour le réseau : équipes de films français, Unifrance, distributeurs. Dates Unifrance encore provisoires."},
+  {id: "sugg-nyc-cinema-week", title: "NYC Cinema Week", date: "2027-03-19", until: "2027-03-25", type: "Festival",
+    address: "Partout à New York", url: "https://newsroomamerica.com/a/H8zKQontCMpmVelI0hcol0vlq9T/mayor_mamdani_and_mome_unveil_film_concierge_services_a_3_million_filmmaker_fund_free_indie_films_on_nyc_media_and_a_2027_cinema_week_to_boost_local_production.html",
+    reg: "check", note: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
+];
+function seedEvents() {
+  if (localStorage.getItem(KEY + ":evSeed1") === "1") return;
+  let added = false;
+  SUGGESTED_EVENTS.forEach(e => { if (!S.events.some(x => x.id === e.id)) { S.events.push({...e, updated: 1}); added = true; } });
+  localStorage.setItem(KEY + ":evSeed1", "1");
+  if (added) persist();
+}
+seedEvents();
+
+/* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
+function tickCountdown() {
+  const s = S.settings, el = $("#countdown"); if (!el) return;
+  const dep = parseD(s.start); if (s.flight) { const [h, m] = s.flight.split(":"); dep.setHours(+h, +m); }
+  const ret = parseD(s.end), now = new Date();
+  let ms = dep - now, lbl;
+  if (ms > 0) lbl = "Décollage dans";
+  else { ms = ret - now; lbl = ms > 0 ? "Retour dans" : null; }
+  if (!lbl) { el.hidden = true; return; }
+  el.hidden = false;
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+  el.innerHTML = `<span class="cd-l">${lbl === "Décollage dans" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b>${d}</b><small>j</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
+}
+setInterval(tickCountdown, 1000);
+
+/* ------------------------------------------------------------------ démarrage */
+go(TABS.some(t => t.id === tab) ? tab : "map");
+tickCountdown();
+Sync.init();
+refreshRate();
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+navigator.storage?.persist?.().catch(() => {});   // demande à garder la carte hors-ligne (iPhone)

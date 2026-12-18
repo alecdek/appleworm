@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Appleworm</title>
+<meta name="theme-color" content="#070818">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Appleworm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>Appleworm</h1><small id="trip-sub">New York · 3 mois</small></div></div>
+    <button class="countdown" id="countdown" onclick="settingsSheet()" title="Régler la date et l'heure du vol"></button>
+    <div class="spacer"></div>
+    <nav class="nav" id="nav-top"></nav>
+    <div class="spacer"></div>
+    <button class="pill sync" id="sync-pill" onclick="syncSheet()"><span class="dot" id="sync-dot"></span><span class="lbl" id="sync-lbl">Hors ligne</span></button>
+    <button class="icon-btn" onclick="settingsSheet()" title="Réglages">⚙︎</button>
+  </div>
+
+  <!-- CARTE -->
+  <section class="view" id="v-map">
+    <div class="map-layout">
+      <div class="card map-card" id="map-card">
+        <div id="map"></div>
+        <div class="map-tools" id="map-filters"></div>
+        <div class="pin-hint pill"><b>Touche la carte</b> pour poser l'épingle · <a href="#" onclick="pinMode(false);return false">annuler</a></div>
+        <div class="map-fab">
+          <button class="icon-btn" title="Ma position" onclick="locateMe()">◎</button>
+          <button class="btn" onclick="pinMode(true)">📍 Épingler sur la carte</button>
+          <button class="btn primary" onclick="placeSheet()">＋ Ajouter une adresse</button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2 id="side-title">Adresses <span class="right"><input type="search" id="place-q" placeholder="Chercher…" oninput="renderPlaceList()" style="padding:5px 11px;border-radius:999px;width:150px;font-size:13px"></span></h2>
+          <div class="list" id="place-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- À CONTACTER -->
+  <section class="view" id="v-people">
+    <div class="toolbar">
+      <div class="seg" id="people-filter"></div>
+      <input type="search" id="people-q" placeholder="Chercher un nom, une boîte…" oninput="renderPeople()">
+      <div class="spacer"></div>
+      <button class="btn primary" onclick="personSheet()">＋ Quelqu'un à contacter</button>
+    </div>
+    <div class="people-layout" id="people"></div>
+  </section>
+
+  <!-- AGENDA -->
+  <section class="view" id="v-cal">
+    <div class="cal-layout">
+      <div class="card">
+        <div class="cal-head">
+          <button class="icon-btn" onclick="calMove(-1)">‹</button>
+          <h2 id="cal-title"></h2>
+          <button class="icon-btn" onclick="calMove(1)">›</button>
+          <div class="spacer"></div>
+          <button class="btn sm" onclick="calToday()">Aujourd'hui</button>
+          <button class="btn primary sm" onclick="eventSheet(null, calSel)">＋ Événement</button>
+        </div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div class="card">
+        <h2 id="agenda-title">À venir</h2>
+        <div class="list" id="agenda"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRÉPA -->
+  <section class="view" id="v-prep">
+    <div class="budget-grid" id="prep-head"></div>
+    <div class="budget-cols">
+      <div class="card"><h2>Aujourd'hui <span class="right"><button class="btn primary sm" onclick="prepSheet()">＋ Objectif</button></span></h2><div id="prep-today"></div></div>
+      <div class="card"><h2>Le plan jusqu'au départ</h2><div class="seg" id="prep-filter" style="margin-bottom:10px"></div><div id="prep-list"></div></div>
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section class="view" id="v-budget">
+    <div class="budget-grid" id="budget-stats"></div>
+    <div class="budget-cols">
+      <div class="card">
+        <h2>Dépenses <span class="right"><button class="btn primary sm" onclick="expenseSheet()">＋ Dépense</button></span></h2>
+        <div id="exp-list"></div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="card"><h2>14 derniers jours <span class="right muted" id="spark-legend"></span></h2><div id="spark"></div></div>
+        <div class="card"><h2>Par catégorie</h2><div class="cats" id="cats"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav" id="nav-bottom"></nav>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<!-- effet écran CRT (léger) : bord bombé, balayage, aberration chromatique -->
+<div id="crt" aria-hidden="true"><i class="roll"></i></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="chroma" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+    <feOffset in="r" dx="-0.7" result="r2"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/>
+    <feOffset in="gb" dx="0.35" result="gb2"/>
+    <feBlend in="r2" in2="gb2" mode="screen"/>
+  </filter>
+</svg>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="prep.js"></script>
+</body>
+</html>
