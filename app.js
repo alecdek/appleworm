@@ -883,6 +883,13 @@ const Sync = {
   get configured() { return !!CFG.GOOGLE_CLIENT_ID; },
   get linked() { return localStorage.getItem(KEY + ":g") === "1"; },
   init() {
+    // retour de la connexion Google par redirection (appli installée sur iPhone) : #access_token=…&state=appleworm
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("access_token") && h.get("state") === "appleworm") {
+      this.saveToken(h.get("access_token"), +h.get("expires_in") || 3600);
+      history.replaceState(null, "", location.pathname + location.search);
+      setTimeout(() => toast("Google connected"), 300);
+    } else if (h.get("error") && h.get("state") === "appleworm") { this.error = h.get("error"); history.replaceState(null, "", location.pathname + location.search); }
     try { const t = JSON.parse(localStorage.getItem(KEY + ":tok") || "null"); if (t && t.exp > NOW() + 60e3) { this.token = t.v; this.exp = t.exp; } } catch (e) {}
     this.status();
     if (this.token) this.run();
@@ -894,14 +901,25 @@ const Sync = {
     this.client = google.accounts.oauth2.initTokenClient({client_id: CFG.GOOGLE_CLIENT_ID, scope: this.scope,
       callback: r => {
         if (r.error) { this.error = r.error; this.status(); return; }
-        this.token = r.access_token; this.exp = NOW() + (r.expires_in - 60) * 1000; this.error = "";
-        localStorage.setItem(KEY + ":tok", JSON.stringify({v: this.token, exp: this.exp})); localStorage.setItem(KEY + ":g", "1");
-        closeSheet(); toast("Google connected"); this.run();
+        this.saveToken(r.access_token, r.expires_in); closeSheet(); toast("Google connected"); this.run();
       }});
     return this.client;
   },
+  saveToken(tok, sec) {
+    this.token = tok; this.exp = NOW() + (sec - 60) * 1000; this.error = "";
+    localStorage.setItem(KEY + ":tok", JSON.stringify({v: this.token, exp: this.exp})); localStorage.setItem(KEY + ":g", "1");
+  },
+  // appli installée sur l'écran d'accueil de l'iPhone : les fenêtres pop-up de Google n'y reviennent pas → redirection
+  get iosApp() { return navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia("(display-mode: standalone)").matches); },
   connect() {
     if (!this.configured) return syncSheet();
+    if (this.iosApp) {
+      const q = new URLSearchParams({client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: location.origin + location.pathname, response_type: "token",
+        scope: this.scope, include_granted_scopes: "true", state: "appleworm", prompt: this.linked ? "" : "consent"});
+      if (this.linked) q.delete("prompt");
+      location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + q;
+      return;
+    }
     const c = this.makeClient(); if (!c) return toast("Google not loaded yet, try again in 2 s");
     c.requestAccessToken({prompt: this.linked ? "" : "consent"});
   },
