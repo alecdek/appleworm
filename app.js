@@ -136,36 +136,57 @@ const extUrl = u => !u ? "" : /^https?:\/\//i.test(u) ? u : "https://" + u;
 const dirUrl = o => `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`;
 
 /* ------------------------------------------------------------------ géocodage (OpenStreetMap / Nominatim) */
+// adresse courte : [nom du lieu,] n° + rue, quartier, borough — le reste (comté, État, code postal, pays) est coupé
+function shortAddr(r) {
+  const a = r.address || {}, nm = r.name && r.name !== a.road ? r.name : "";
+  const borough = a.borough || a.suburb || a.city || a.town || a.village || "";
+  const parts = [nm, [a.house_number, a.road].filter(Boolean).join(" "), a.neighbourhood || a.quarter, borough];
+  const out = parts.filter((x, i) => x && parts.indexOf(x) === i);
+  return out.length ? out.join(", ") : (r.display_name || "").split(", ").slice(0, 3).join(", ");
+}
+let geoAbort = null;
 async function geocode(q) {
-  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&countrycodes=us"
+  if (geoAbort) geoAbort.abort();
+  geoAbort = new AbortController();
+  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=fr&countrycodes=us"
     + "&viewbox=-74.32,41.0,-73.65,40.45&bounded=1&q=" + encodeURIComponent(q);
-  return (await fetch(u).then(r => r.json())).map(r => ({lat: +r.lat, lng: +r.lon, label: r.display_name}));
+  const seen = new Set();
+  return (await fetch(u, {signal: geoAbort.signal}).then(r => r.json()))
+    .map(r => ({lat: +r.lat, lng: +r.lon, label: shortAddr(r)}))
+    .filter(r => !seen.has(r.label) && seen.add(r.label));
 }
 async function revgeo(lat, lng) {
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=fr&lat=${lat}&lon=${lng}`).then(r => r.json());
-    const a = r.address || {};
-    return [[a.house_number, a.road].filter(Boolean).join(" "), a.neighbourhood || a.suburb, a.city || a.town || a.borough].filter(Boolean).join(", ") || r.display_name || "";
+    return shortAddr({...r, name: ""});
   } catch (e) { return ""; }
 }
 let geoPick = null;   // {lat, lng} choisi dans la feuille ouverte
+let geoTimer = 0;
+function geoLive() {   // suggestions pendant la frappe (Nominatim : 1 requête/s max → petite pause)
+  clearTimeout(geoTimer);
+  const q = val("f-addr").trim();
+  if (q.length < 3) { $("#geo-res").innerHTML = ""; return; }
+  geoTimer = setTimeout(geoSearch, 550);
+}
 async function geoSearch() {
-  const q = val("f-addr"); if (!q) return;
-  const box = $("#geo-res"); box.innerHTML = `<div class="faint" style="font-size:12px">Recherche…</div>`;
+  clearTimeout(geoTimer);
+  const q = val("f-addr").trim(); if (q.length < 3) return;
+  const box = $("#geo-res"); if (!box.children.length) box.innerHTML = `<div class="faint" style="font-size:12px">Recherche…</div>`;
   try {
     const res = await geocode(q.match(/new york|ny\b|brooklyn|queens|bronx|manhattan|jersey/i) ? q : q + ", New York");
     box.innerHTML = res.length ? res.map((r, i) => `<button type="button" data-i="${i}">📍 ${esc(r.label)}</button>`).join("")
       : `<div class="faint" style="font-size:12px">Adresse introuvable. Tu peux aussi épingler directement sur la carte.</div>`;
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
       const r = res[+b.dataset.i]; geoPick = {lat: r.lat, lng: r.lng};
-      $("#f-addr").value = r.label.split(", ").slice(0, 4).join(", ");
+      $("#f-addr").value = r.label;
       box.innerHTML = `<div style="font-size:12px;color:var(--green)">✓ Position trouvée</div>`;
     });
-  } catch (e) { box.innerHTML = `<div class="faint" style="font-size:12px">Recherche impossible (hors ligne ?)</div>`; }
+  } catch (e) { if (e.name !== "AbortError") box.innerHTML = `<div class="faint" style="font-size:12px">Recherche impossible (hors ligne ?)</div>`; }
 }
 const geoField = (addr, has) => `<label>Adresse</label>
-  <div class="row"><input id="f-addr" value="${esc(addr)}" placeholder="ex. 75 Grand St, Brooklyn" onkeydown="if(event.key==='Enter'){event.preventDefault();geoSearch()}">
-  <button type="button" class="btn" onclick="geoSearch()">Trouver</button></div>
+  <input id="f-addr" value="${esc(addr)}" placeholder="tape une adresse ou un lieu : 75 Grand St, MoMA…" autocomplete="off"
+    oninput="geoLive()" onkeydown="if(event.key==='Enter'){event.preventDefault();geoSearch()}">
   <div class="geo-res" id="geo-res">${has ? `<div style="font-size:12px;color:var(--green)">✓ Épinglé sur la carte</div>` : ""}</div>`;
 
 /* ------------------------------------------------------------------ CARTE
