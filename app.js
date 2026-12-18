@@ -716,11 +716,17 @@ function eventSheet(id, date, init) {
     ${geoField(o.address, o.lat != null)}
     <label>Link (tickets, event page)</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
     <label>Notes (who'll be there, dress code…)</label><textarea id="f-note">${esc(o.note)}</textarea>
+    ${noteLinks(o.note)}
     ${ex ? metBlock(o) : ""}
     <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Delete this event?')){remove('events','${o.id}');closeSheet()}">Delete</button>` : ""}
       <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="saveEvent()">Save</button></div>`);
   eventSheet.cur = o; renderTicketList();
   if (!ex) setTimeout(() => $("#f-title").focus(), 50);
+}
+/* liens trouvés dans les notes : cliquables sous le champ */
+function noteLinks(t) {
+  const us = [...new Set((t || "").match(/https?:\/\/[^\s)]+/g) || [])].map(u => u.replace(/[.,;]+$/, ""));
+  return us.length ? `<div class="met" style="margin-top:6px">${us.map(u => `<a class="tag" target="_blank" rel="noopener" href="${esc(u)}">🔗 ${esc(u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a>`).join("")}</div>` : "";
 }
 /* ---- « qui j'ai rencontré » : après un événement, ajouter vite une personne, reliée à l'événement */
 const metPeople = e => live(S.people).filter(p => p.metAt === e.id);
@@ -1044,6 +1050,14 @@ const HOUSING_EN = {
 
 /* ------------------------------------------------------------------ événements proposés (ajoutés une fois) */
 const SUGGESTED_EVENTS = [
+  {id: "sugg-wff2027", title: "Winter Film Festival 2027 (15th edition)", date: "2027-02-24", until: "2027-02-28", type: "Festival",
+    address: "Regal Union Square, 850 Broadway, Manhattan", lat: 40.7346, lng: -73.9907, url: "https://winterfilmfest.org/", reg: "yes",
+    note: "Indie festival, all genres. Screenings at Regal Union Square: $12.50 in advance, $16.50 at the door, $5 at the door with student ID; 20-min Q&A with the filmmakers after each block. Education sessions, mixers and parties are FREE but you must REGISTER IN ADVANCE (21+ for parties). 2027 program not out yet; last year's for reference: https://winterfilmfest.org/wff2026/schedule/",
+    noteFr: ""},
+  {id: "sugg-wff2027-bash", title: "WFF Opening Night Bash & Networking Party", date: "2027-02-24", time: "19:00", end: "23:00", type: "Networking night",
+    address: "Venue TBA (2026: Somewhere Nowhere, 112 W 25th St)", url: "https://winterfilmfest.org/", reg: "yes",
+    note: "Free, register in advance, 21+ with ID. Filmmakers' reception: meet the selected filmmakers and sponsors. Time and venue based on 2026 (Wed 7–11 PM): confirm when the 2027 schedule is out.",
+    noteFr: ""},
   {id: "sugg-bpl-litfilm", title: "LitFilm: “Talking Story” (doc on Maxine Hong Kingston)", date: "2027-01-30", time: "18:00", end: "19:00", type: "Screening",
     address: "Central Library, Dweck Center, 10 Grand Army Plaza, Brooklyn", lat: 40.6725, lng: -73.9683, url: "https://www.bklynlibrary.org/litfilm", reg: "yes",
     note: "Free, reservation required. Found on an aggregator: confirm on the Brooklyn Public Library site.",
@@ -1067,10 +1081,10 @@ const SUGGESTED_EVENTS = [
     noteFr: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
 ];
 function seedEvents() {
-  if (localStorage.getItem(KEY + ":evSeed1") === "1") return;
+  if (localStorage.getItem(KEY + ":evSeed1") === "2") return;
   let added = false;
   SUGGESTED_EVENTS.forEach(e => { if (!S.events.some(x => x.id === e.id)) { S.events.push({...e, updated: 1}); added = true; } });
-  localStorage.setItem(KEY + ":evSeed1", "1");
+  localStorage.setItem(KEY + ":evSeed1", "2");
   if (added) persist();
 }
 seedEvents(); toEnglish();
