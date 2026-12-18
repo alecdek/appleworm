@@ -15,33 +15,35 @@ const today = () => ymd(new Date());
 const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
 const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
-const fmtDay = (s, o) => parseD(s).toLocaleDateString("fr-FR", o || {weekday: "short", day: "numeric", month: "short"});
+const fmtDay = (s, o) => parseD(s).toLocaleDateString("en-US", o || {weekday: "short", day: "numeric", month: "short"});
 const fmtLong = s => fmtDay(s, {weekday: "long", day: "numeric", month: "long"});
 
 /* ------------------------------------------------------------------ données */
 const CATS = [
-  {id: "loyer", n: "Logement", e: "🏠", c: "#30D158"}, {id: "transport", n: "Transport", e: "🚇", c: "#0A84FF"},
-  {id: "resto", n: "Restos", e: "🍜", c: "#FF9F0A"}, {id: "courses", n: "Courses", e: "🛒", c: "#A6FF00"},
-  {id: "sorties", n: "Sorties", e: "🍸", c: "#BF5AF2"}, {id: "cine", n: "Ciné & culture", e: "🎬", c: "#FA114F"},
-  {id: "reseau", n: "Réseau & pro", e: "🤝", c: "#00E5FF"}, {id: "shopping", n: "Shopping", e: "🛍️", c: "#FF375F"},
-  {id: "tel", n: "Tél. & abos", e: "📱", c: "#64D2FF"}, {id: "autre", n: "Autre", e: "✨", c: "#a1a1a6"}];
+  {id: "loyer", n: "Rent", e: "🏠", c: "#30D158"}, {id: "transport", n: "Transport", e: "🚇", c: "#0A84FF"},
+  {id: "resto", n: "Eating out", e: "🍜", c: "#FF9F0A"}, {id: "courses", n: "Groceries", e: "🛒", c: "#A6FF00"},
+  {id: "sorties", n: "Going out", e: "🍸", c: "#BF5AF2"}, {id: "cine", n: "Movies & culture", e: "🎬", c: "#FA114F"},
+  {id: "reseau", n: "Networking", e: "🤝", c: "#00E5FF"}, {id: "shopping", n: "Shopping", e: "🛍️", c: "#FF375F"},
+  {id: "tel", n: "Phone & subs", e: "📱", c: "#64D2FF"}, {id: "autre", n: "Other", e: "✨", c: "#a1a1a6"}];
 const KINDS = {
-  contact: {n: "Contact", e: "👤", c: "#19F0E8"}, logement: {n: "Logement", e: "🏠", c: "#C6FF00"},
-  event: {n: "Événement", e: "📅", c: "#FFE600"}};
-const LOG_STATUS = ["À voir", "Contacté", "Visite prévue", "Visité", "Dossier envoyé", "Retenu ✓", "Refusé / pris"];
+  contact: {n: "Contact", e: "👤", c: "#19F0E8"}, logement: {n: "Housing", pl: "Housing", e: "🏠", c: "#C6FF00"},
+  event: {n: "Event", e: "📅", c: "#FFE600"}};
+const LOG_STATUS = ["To check", "Contacted", "Viewing booked", "Viewed", "Applied", "Chosen ✓", "Turned down / taken"];
+const LOG_STATUS_FR = ["À voir", "Contacté", "Visite prévue", "Visité", "Dossier envoyé", "Retenu ✓", "Refusé / pris"];
 const P_STATUS = [
-  {id: "todo", n: "À contacter", c: "#0A84FF"}, {id: "sent", n: "Contacté·e", c: "#FF9F0A"},
-  {id: "followup", n: "À relancer", c: "#FA114F"}, {id: "meet", n: "RDV calé", c: "#BF5AF2"}, {id: "done", n: "Fait", c: "#30D158"}];
-const EV_TYPES = ["Projection", "Festival", "Soirée réseau", "Masterclass / talk", "Tournage", "Rendez-vous", "Autre"];
+  {id: "todo", n: "To contact", c: "#0A84FF"}, {id: "sent", n: "Contacted", c: "#FF9F0A"},
+  {id: "followup", n: "Follow up", c: "#FA114F"}, {id: "meet", n: "Meeting set", c: "#BF5AF2"}, {id: "done", n: "Done", c: "#30D158"}];
+const EV_TYPES = ["Screening", "Festival", "Networking night", "Masterclass / talk", "Shoot", "Meeting", "Other"];
+const EV_TYPES_FR = ["Projection", "Festival", "Soirée réseau", "Masterclass / talk", "Tournage", "Rendez-vous", "Autre"];
 /* moyens de joindre quelqu'un : un champ chacun */
 const handle = (v, re) => { const m = String(v).match(re); return m ? m[1] : String(v).replace(/^@/, "").replace(/\/$/, ""); };
 const LINKS = [
-  {id: "email", n: "E-mail", ic: "✉️", ph: "prenom@prod.com", type: "email", href: v => "mailto:" + v, show: v => v},
-  {id: "phone", n: "Téléphone", ic: "📞", ph: "+1 212 555 0123", type: "tel", href: v => "tel:" + v.replace(/[^\d+]/g, ""), show: v => v},
-  {id: "insta", n: "Instagram", ic: "📸", ph: "@compte ou lien", href: v => "https://instagram.com/" + handle(v, /instagram\.com\/([^/?#]+)/i), show: v => "@" + handle(v, /instagram\.com\/([^/?#]+)/i)},
-  {id: "linkedin", n: "LinkedIn", ic: "in", ph: "lien du profil ou identifiant", href: v => /^https?:|linkedin\.com/i.test(v) ? extUrl(v) : "https://www.linkedin.com/in/" + handle(v, /in\/([^/?#]+)/i), show: v => handle(v, /linkedin\.com\/in\/([^/?#]+)/i)},
-  {id: "imdb", n: "IMDb", ic: "🎬", ph: "lien IMDb ou nm1234567", href: v => /^nm\d+$/i.test(v) ? `https://www.imdb.com/name/${v}/` : extUrl(v), show: v => "IMDb"},
-  {id: "site", n: "Site / portfolio", ic: "🌐", ph: "vimeo, site perso…", href: v => extUrl(v), show: v => v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}];
+  {id: "email", n: "Email", ic: "✉️", ph: "name@prod.com", type: "email", href: v => "mailto:" + v, show: v => v},
+  {id: "phone", n: "Phone", ic: "📞", ph: "+1 212 555 0123", type: "tel", href: v => "tel:" + v.replace(/[^\d+]/g, ""), show: v => v},
+  {id: "insta", n: "Instagram", ic: "📸", ph: "@handle or link", href: v => "https://instagram.com/" + handle(v, /instagram\.com\/([^/?#]+)/i), show: v => "@" + handle(v, /instagram\.com\/([^/?#]+)/i)},
+  {id: "linkedin", n: "LinkedIn", ic: "in", ph: "profile link or handle", href: v => /^https?:|linkedin\.com/i.test(v) ? extUrl(v) : "https://www.linkedin.com/in/" + handle(v, /in\/([^/?#]+)/i), show: v => handle(v, /linkedin\.com\/in\/([^/?#]+)/i)},
+  {id: "imdb", n: "IMDb", ic: "🎬", ph: "IMDb link or nm1234567", href: v => /^nm\d+$/i.test(v) ? `https://www.imdb.com/name/${v}/` : extUrl(v), show: v => "IMDb"},
+  {id: "site", n: "Website", ic: "🌐", ph: "vimeo, portfolio…", href: v => extUrl(v), show: v => v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}];
 /* anciennes fiches (un seul champ « contact » + canal) → champs séparés */
 const migratePerson = p => {
   if (p.contact && p.channel && !p[p.channel === "other" ? "site" : p.channel]) p[p.channel === "other" ? "site" : p.channel] = p.contact;
@@ -56,6 +58,13 @@ function defaults() {
 }
 let S = load();
 S.places.forEach(p => { if (p.kind === "lieu") p.kind = "contact"; });   // l'ancien type « Lieu » n'existe plus
+function toEnglish() {   // l'appli est passée en anglais : on traduit les valeurs déjà enregistrées
+  S.places.forEach(p => { const i = LOG_STATUS_FR.indexOf(p.status); if (i >= 0) p.status = LOG_STATUS[i];
+    const tr = HOUSING_EN[p.id]; if (tr && p.note === tr[0]) { p.name = tr[1]; p.note = tr[2]; } });
+  S.events.forEach(e => { const i = EV_TYPES_FR.indexOf(e.type); if (i >= 0) e.type = EV_TYPES[i];
+    const sg = SUGGESTED_EVENTS.find(x => x.id === e.id); if (sg && e.note === sg.noteFr) { e.title = sg.title; e.note = sg.note; e.address = sg.address; } });
+  persist();
+}
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return {...defaults(), ...d, settings: {...defaults().settings, ...d.settings}}; } catch (e) {}
   return defaults();
@@ -82,7 +91,7 @@ const toCur = (amt, from, to) => {
   const r = +S.settings.rate || 1;   // r = EUR pour 1 USD (ou monnaie maison pour 1 monnaie du voyage)
   return from === S.settings.cur ? amt * r : amt / r;
 };
-const money = (v, c, dec) => new Intl.NumberFormat("fr-FR", {style: "currency", currency: c || S.settings.cur, currencyDisplay: "narrowSymbol",
+const money = (v, c, dec) => new Intl.NumberFormat("en-US", {style: "currency", currency: c || S.settings.cur, currencyDisplay: "narrowSymbol",
   maximumFractionDigits: dec ?? (Math.abs(v) >= 100 ? 0 : 2), minimumFractionDigits: 0}).format(v || 0);
 const trip = v => money(v, S.settings.cur), home = v => money(toCur(v, S.settings.cur, S.settings.home), S.settings.home);
 async function refreshRate(force) {
@@ -96,7 +105,7 @@ async function refreshRate(force) {
 }
 
 /* ------------------------------------------------------------------ interface générale */
-const TABS = [{id: "prep", n: "Aujourd'hui", e: "☀️"}, {id: "map", n: "Carte", e: "🗺️"}, {id: "people", n: "À contacter", e: "✉️"}, {id: "cal", n: "Agenda", e: "📅"}, {id: "budget", n: "Budget", e: "💵"}];
+const TABS = [{id: "prep", n: "Today", e: "☀️"}, {id: "map", n: "Map", e: "🗺️"}, {id: "people", n: "People", e: "✉️"}, {id: "cal", n: "Calendar", e: "📅"}, {id: "budget", n: "Budget", e: "💵"}];
 let tab = localStorage.getItem(KEY + ":tab") || "map";
 function nav() {
   const h = TABS.map(t => `<button class="${t.id === tab ? "on" : ""}" onclick="go('${t.id}')"><span class="ic">${t.e}</span>${t.n}</button>`).join("");
@@ -119,8 +128,8 @@ function go(t) {
 }
 function render() {
   const s = S.settings, d = daysBetween(s.start, today());
-  $("#trip-sub").textContent = d < 0 ? `New York · départ dans ${-d} j` : d > daysBetween(s.start, s.end) ? "New York · séjour terminé"
-    : `New York · jour ${d + 1} / ${daysBetween(s.start, s.end) + 1}`;
+  $("#trip-sub").textContent = d < 0 ? `New York · leaving in ${-d} d` : d > daysBetween(s.start, s.end) ? "New York · trip over"
+    : `New York · day ${d + 1} / ${daysBetween(s.start, s.end) + 1}`;
   if (tab === "map") { renderPins(); renderPlaceList(); renderFilters(); }
   if (tab === "people") renderPeople();
   if (tab === "cal") renderCal();
@@ -149,7 +158,7 @@ let geoAbort = null;
 async function geocode(q) {
   if (geoAbort) geoAbort.abort();
   geoAbort = new AbortController();
-  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=fr&countrycodes=us"
+  const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=en&countrycodes=us"
     + "&viewbox=-74.32,41.0,-73.65,40.45&bounded=1&q=" + encodeURIComponent(q);
   const seen = new Set();
   return (await fetch(u, {signal: geoAbort.signal}).then(r => r.json()))
@@ -158,7 +167,7 @@ async function geocode(q) {
 }
 async function revgeo(lat, lng) {
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=fr&lat=${lat}&lon=${lng}`).then(r => r.json());
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&lat=${lat}&lon=${lng}`).then(r => r.json());
     return shortAddr({...r, name: ""});
   } catch (e) { return ""; }
 }
@@ -173,22 +182,22 @@ function geoLive() {   // suggestions pendant la frappe (Nominatim : 1 requête/
 async function geoSearch() {
   clearTimeout(geoTimer);
   const q = val("f-addr").trim(); if (q.length < 3) return;
-  const box = $("#geo-res"); if (!box.children.length) box.innerHTML = `<div class="faint" style="font-size:12px">Recherche…</div>`;
+  const box = $("#geo-res"); if (!box.children.length) box.innerHTML = `<div class="faint" style="font-size:12px">Searching…</div>`;
   try {
     const res = await geocode(q.match(/new york|ny\b|brooklyn|queens|bronx|manhattan|jersey/i) ? q : q + ", New York");
     box.innerHTML = res.length ? res.map((r, i) => `<button type="button" data-i="${i}">📍 ${esc(r.label)}</button>`).join("")
-      : `<div class="faint" style="font-size:12px">Adresse introuvable. Tu peux aussi épingler directement sur la carte.</div>`;
+      : `<div class="faint" style="font-size:12px">Address not found.</div>`;
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
       const r = res[+b.dataset.i]; geoPick = {lat: r.lat, lng: r.lng};
       $("#f-addr").value = r.label;
-      box.innerHTML = `<div style="font-size:12px;color:var(--green)">✓ Position trouvée</div>`;
+      box.innerHTML = `<div style="font-size:12px;color:var(--green)">✓ Location found</div>`;
     });
-  } catch (e) { if (e.name !== "AbortError") box.innerHTML = `<div class="faint" style="font-size:12px">Recherche impossible (hors ligne ?)</div>`; }
+  } catch (e) { if (e.name !== "AbortError") box.innerHTML = `<div class="faint" style="font-size:12px">Search unavailable (offline?)</div>`; }
 }
-const geoField = (addr, has) => `<label>Adresse</label>
-  <input id="f-addr" value="${esc(addr)}" placeholder="tape une adresse ou un lieu : 75 Grand St, MoMA…" autocomplete="off"
+const geoField = (addr, has) => `<label>Address</label>
+  <input id="f-addr" value="${esc(addr)}" placeholder="type an address or a place: 75 Grand St, MoMA…" autocomplete="off"
     oninput="geoLive()" onkeydown="if(event.key==='Enter'){event.preventDefault();geoSearch()}">
-  <div class="geo-res" id="geo-res">${has ? `<div style="font-size:12px;color:var(--green)">✓ Épinglé sur la carte</div>` : ""}</div>`;
+  <div class="geo-res" id="geo-res">${has ? `<div style="font-size:12px;color:var(--green)">✓ Pinned on the map</div>` : ""}</div>`;
 
 /* ------------------------------------------------------------------ CARTE
    Carte 100 % locale : données OpenStreetMap de New York (carte/nyc.pmtiles, vectorielle),
@@ -300,23 +309,23 @@ function initMap() {
   const wantDetail = async () => {
     if (detOn || detBusy || map.getZoom() < 14) return;
     detBusy = true;
-    const slow = setTimeout(() => toast("Chargement des petites rues… (une seule fois)"), 400);
+    const slow = setTimeout(() => toast("Loading street details… (only once)"), 400);
     try { await detSrc.getBytes(0, 16); detOn = true; map.setStyle(neonStyle()); }
-    catch (e) { detSrc.blob = null; toast("Petites rues indisponibles hors ligne pour l'instant"); }
+    catch (e) { detSrc.blob = null; toast("Street details unavailable offline for now"); }
     clearTimeout(slow); detBusy = false;
   };
   map.on("zoomend", wantDetail); map.once("load", wantDetail);
 }
-function pinMode(on) { pinning = on; $("#v-map").classList.toggle("pin-mode", on); if (on) toast("Touche la carte à l'endroit voulu"); }
+function pinMode(on) { pinning = on; $("#v-map").classList.toggle("pin-mode", on); if (on) toast("Tap the map where you want the pin"); }
 let meMarker = null;
 function locateMe() {
-  if (!map || !navigator.geolocation) return toast("Position indisponible");
+  if (!map || !navigator.geolocation) return toast("Location unavailable");
   navigator.geolocation.getCurrentPosition(p => {
     const ll = [p.coords.longitude, p.coords.latitude];
     if (!meMarker) { const el = document.createElement("div"); el.className = "me-dot"; meMarker = new maplibregl.Marker({element: el}); }
     meMarker.setLngLat(ll).addTo(map);
     map.flyTo({center: ll, zoom: Math.max(map.getZoom(), 15)});
-  }, () => toast("Position indisponible"), {enableHighAccuracy: true, timeout: 10000});
+  }, () => toast("Location unavailable"), {enableHighAccuracy: true, timeout: 10000});
 }
 function pinEl(kind, past, label) {
   const k = KINDS[kind], el = document.createElement("div");
@@ -341,7 +350,7 @@ function popupHtml(it) {
   let body = "";
   if (it.kind === "event") body = `<div class="muted">${esc(fmtLong(o.date))}${o.until && o.until > o.date ? " → " + esc(fmtLong(o.until)) : ""}${o.time ? " · " + esc(o.time) : ""}${o.end ? "–" + esc(o.end) : ""}</div>
     <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${o.type ? `<span class="tag">${esc(o.type)}</span>` : ""}${regBtn(o)}</div>`;
-  if (it.kind === "logement") body = `<div class="muted">${o.price ? trip(+o.price) + " / mois · " : ""}${esc(o.status || "À voir")}</div>`;
+  if (it.kind === "logement") body = `<div class="muted">${o.price ? trip(+o.price) + " / month · " : ""}${esc(o.status || "To check")}</div>`;
   if (it.kind === "contact") {
     const ppl = live(S.people).filter(p => p.placeId === o.id);
     body = ppl.length ? `<div class="muted">${ppl.map(p => "👤 " + esc(p.name)).join("<br>")}</div>` : "";
@@ -349,9 +358,9 @@ function popupHtml(it) {
   return `<b>${k.e} ${esc(o.name || o.title)}</b>${o.address ? `<div class="faint" style="font-size:12px;margin:2px 0 4px">${esc(o.address)}</div>` : ""}${body}
     ${o.note ? `<div style="margin-top:6px;font-size:12.5px">${esc(o.note).slice(0, 220)}</div>` : ""}
     <div class="pop-acts">
-      <button class="btn sm" onclick="${it.kind === "event" ? `eventSheet('${o.id}')` : `placeSheet('${o.id}')`}">Modifier</button>
-      ${o.url ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(extUrl(o.url))}">${it.kind === "logement" ? "Voir l'annonce" : "Lien"} ↗</a>` : ""}
-      <a class="btn sm" target="_blank" rel="noopener" href="${dirUrl(o)}">Itinéraire</a></div>`;
+      <button class="btn sm" onclick="${it.kind === "event" ? `eventSheet('${o.id}')` : `placeSheet('${o.id}')`}">Edit</button>
+      ${o.url ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(extUrl(o.url))}">${it.kind === "logement" ? "See listing" : "Link"} ↗</a>` : ""}
+      <a class="btn sm" target="_blank" rel="noopener" href="${dirUrl(o)}">Directions</a></div>`;
 }
 let markers = {};
 function renderPins(fit) {
@@ -390,17 +399,17 @@ function renderPlaceList() {
     .filter(x => filt[x.kind])
     .filter(x => !q || JSON.stringify(x.o).toLowerCase().includes(q))
     .sort((a, b) => a.sort.localeCompare(b.sort));
-  $("#side-title").firstChild.textContent = `Adresses · ${items.length} `;
+  $("#side-title").firstChild.textContent = `Places · ${items.length} `;
   $("#place-list").innerHTML = items.length ? items.map(x => {
     const o = x.o, k = KINDS[x.kind];
     const sub = x.kind === "event" ? fmtLong(o.date) + (o.time ? " · " + o.time : "") : o.address || "";
-    const meta = [x.kind === "logement" && o.price ? `<span class="tag">${trip(+o.price)}/mois</span>` : "",
-      x.kind === "logement" ? `<span class="tag">${esc(o.status || "À voir")}</span>` : "",
-      o.lat == null ? `<span class="tag" style="color:var(--orange)">pas épinglé</span>` : ""].join("");
+    const meta = [x.kind === "logement" && o.price ? `<span class="tag">${trip(+o.price)}/mo</span>` : "",
+      x.kind === "logement" ? `<span class="tag">${esc(o.status || "To check")}</span>` : "",
+      o.lat == null ? `<span class="tag" style="color:var(--orange)">not pinned</span>` : ""].join("");
     return `<div class="item" style="--cc:${k.c}" onclick="${o.lat != null ? `focusPin('${o.id}')` : x.kind === "event" ? `eventSheet('${o.id}')` : `placeSheet('${o.id}')`}">
       <div class="badge">${k.e}</div><div class="grow"><div class="t">${esc(o.name || o.title)}</div><div class="s">${esc(sub)}</div>
       ${meta ? `<div class="meta">${meta}</div>` : ""}</div></div>`;
-  }).join("") : `<div class="empty">Rien ici pour l'instant.<br>Ajoute une adresse, ou épingle un endroit sur la carte.</div>`;
+  }).join("") : `<div class="empty">Nothing here yet.<br>Add a place to pin it on the map.</div>`;
 }
 
 /* feuille : adresse (contact, logement) */
@@ -412,16 +421,16 @@ function placeSheet(idOrInit) {
   const kindBtns = Object.entries(KINDS).map(([k, v]) =>
     `<button type="button" class="${o.kind === k ? "on" : ""}" style="--cc:${v.c}" onclick="placeKind('${k}')">${v.e} ${v.n}</button>`).join("");
   const ppl = live(S.people).filter(p => p.placeId === o.id);
-  openSheet(`<h3>${ex ? "Modifier l'adresse" : "Nouvelle adresse"}</h3>
+  openSheet(`<h3>${ex ? "Edit place" : "New place"}</h3>
     <label>Type</label><div class="kind-pick" id="kind-pick">${kindBtns}</div>
-    <label>Nom</label><input id="f-name" value="${esc(o.name)}" placeholder="ex. Bureau de la prod, studio à Bushwick…">
+    <label>Name</label><input id="f-name" value="${esc(o.name)}" placeholder="e.g. production office, Bushwick studio…">
     ${geoField(o.address, o.lat != null)}
     <div id="f-kindbox"></div>
-    <label>Lien</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
+    <label>Link</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
     <label>Notes</label><textarea id="f-note">${esc(o.note)}</textarea>
-    ${ppl.length ? `<label>Personnes à cette adresse</label>${ppl.map(p => `<span class="tag" style="margin:0 4px 4px 0;cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}` : ""}
-    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer cette adresse ?')){remove('places','${o.id}');closeSheet()}">Supprimer</button>` : ""}
-      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePlace('${o.id}')">Enregistrer</button></div>`);
+    ${ppl.length ? `<label>People at this address</label>${ppl.map(p => `<span class="tag" style="margin:0 4px 4px 0;cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}` : ""}
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Delete this place?')){remove('places','${o.id}');closeSheet()}">Delete</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="savePlace('${o.id}')">Save</button></div>`);
   placeSheet.cur = o; placeKind(o.kind, true);
   if (!ex) setTimeout(() => $("#f-name").focus(), 50);
 }
@@ -435,11 +444,11 @@ function placeKind(k, first) {
   $$("#kind-pick button").forEach((b, i) => b.classList.toggle("on", Object.keys(KINDS)[i] === k));
   const box = $("#f-kindbox");
   if (k === "logement") box.innerHTML = `<div class="row2">
-      <div><label>Loyer (${S.settings.cur} / mois)</label><input id="f-price" type="number" inputmode="decimal" value="${esc(o.price)}"></div>
-      <div><label>Où j'en suis</label><select id="f-status">${LOG_STATUS.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
-    <div class="row2"><div><label>Dispo à partir du</label><input id="f-from" type="date" value="${esc(o.from)}"></div>
-      <div><label>Contact du proprio</label><input id="f-owner" value="${esc(o.owner)}" placeholder="nom, tél., e-mail"></div></div>`;
-  else if (k === "contact") box.innerHTML = live(S.people).length || !first ? `<label>Relier à quelqu'un de ma liste</label>
+      <div><label>Rent (${S.settings.cur} / month)</label><input id="f-price" type="number" inputmode="decimal" value="${esc(o.price)}"></div>
+      <div><label>Status</label><select id="f-status">${LOG_STATUS.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
+    <div class="row2"><div><label>Available from</label><input id="f-from" type="date" value="${esc(o.from)}"></div>
+      <div><label>Landlord contact</label><input id="f-owner" value="${esc(o.owner)}" placeholder="name, phone, email"></div></div>`;
+  else if (k === "contact") box.innerHTML = live(S.people).length || !first ? `<label>Link to someone on my list</label>
       <select id="f-person"><option value="">—</option>${live(S.people).map(p => `<option value="${p.id}" ${p.placeId === o.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : "";
 }
 function savePlace(id) {
@@ -452,14 +461,14 @@ function savePlace(id) {
   placeSheet.linkPerson = null;
   upsert("places", o);
   if (pid) { const p = S.people.find(x => x.id === pid); if (p && p.placeId !== o.id) upsert("people", {...p, placeId: o.id}); }
-  closeSheet(); toast(o.lat != null ? "Adresse épinglée" : "Adresse enregistrée (pas encore épinglée)");
+  closeSheet(); toast(o.lat != null ? "Place pinned" : "Place saved (not pinned yet)");
   if (o.lat != null && tab === "map") focusPin(o.id);
 }
 
 /* ------------------------------------------------------------------ À CONTACTER */
 let pFilter = localStorage.getItem(KEY + ":pf") || "open";
 function renderPeople() {
-  const fl = [["open", "En cours"], ["todo", "À contacter"], ["followup", "À relancer"], ["meet", "RDV"], ["done", "Fait"], ["all", "Tous"]];
+  const fl = [["open", "Active"], ["todo", "To contact"], ["followup", "Follow up"], ["meet", "Meetings"], ["done", "Done"], ["all", "All"]];
   $("#people-filter").innerHTML = fl.map(([k, n]) => `<button class="${pFilter === k ? "on" : ""}" onclick="pFilter='${k}';localStorage.setItem(KEY+':pf','${k}');renderPeople()">${n}</button>`).join("");
   const q = ($("#people-q")?.value || "").toLowerCase(), t = today();
   let list = live(S.people).filter(p => pFilter === "all" || (pFilter === "open" ? p.status !== "done" : p.status === pFilter))
@@ -473,19 +482,19 @@ function renderPeople() {
     const place = p.placeId && S.places.find(x => x.id === p.placeId && !x.deleted);
     const ch = linkTags(migratePerson(p));
     return `<div class="person ${p.status === "done" ? "done" : ""}">
-      <div class="hd"><button class="check ${p.status === "done" ? "on" : ""}" title="Marquer comme fait" onclick="togglePerson('${p.id}')">${p.status === "done" ? "✓" : ""}</button>
+      <div class="hd"><button class="check ${p.status === "done" ? "on" : ""}" title="Mark as done" onclick="togglePerson('${p.id}')">${p.status === "done" ? "✓" : ""}</button>
         <div class="grow" style="cursor:pointer" onclick="personSheet('${p.id}')"><div class="name">${esc(p.name)}</div>
         <div class="role">${esc([p.role, p.company].filter(Boolean).join(" · "))}</div></div>
-        <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Changer l'étape">${st.n}</button></div>
-      ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>Je veux lui demander</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>Je peux lui proposer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
+        <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Change status">${st.n}</button></div>
+      ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>I want to ask</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>I can offer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
       ${ch ? `<div class="links">${ch}</div>` : ""}
-      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="Copier mon message d'approche">📋 Message</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
-  }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Personne dans ce filtre." : "Ta liste est vide.<br>Ajoute les gens à contacter, ce que tu veux leur demander et ce que tu peux leur apporter."}</div>`;
+      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="Copy my outreach message">📋 Message</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Nobody here." : "Your list is empty.<br>Add the people you want to reach, what you want to ask them and what you can offer."}</div>`;
 }
 function linkTags(p) {
   const ls = LINKS.filter(l => p[l.id]).sort((a, b) => (b.id === p.prefer) - (a.id === p.prefer));
   return ls.map(l => `<a class="lk lk-${l.id} ${l.id === p.prefer ? "pref" : ""}" href="${esc(l.href(p[l.id]))}" target="_blank" rel="noopener"
-    onclick="event.stopPropagation()" title="${l.n}${l.id === p.prefer ? " · à privilégier" : ""}"><i>${l.ic}</i>${esc(l.show(p[l.id]))}</a>`).join("");
+    onclick="event.stopPropagation()" title="${l.n}${l.id === p.prefer ? " · preferred" : ""}"><i>${l.ic}</i>${esc(l.show(p[l.id]))}</a>`).join("");
 }
 function togglePerson(id) { const p = S.people.find(x => x.id === id); upsert("people", {...p, status: p.status === "done" ? "todo" : "done"}); }
 function cycleStatus(id) {
@@ -497,45 +506,45 @@ function personSheet(id, init) {
   const o = migratePerson(ex ? {...ex} : {id: uid(), status: "todo", ...(init || {})});
   const met = o.metAt && S.events.find(e => e.id === o.metAt && !e.deleted);
   const contacts = live(S.places).filter(p => p.kind === "contact" || p.id === o.placeId);
-  openSheet(`<h3>${ex ? esc(o.name) : met ? "👋 Rencontré·e à " + esc(met.title) : "Quelqu'un à contacter"}</h3>
-    <div class="row2"><div><label>Nom</label><input id="f-name" value="${esc(o.name)}" placeholder="Prénom Nom"></div>
-      <div><label>Métier / rôle</label><input id="f-role" value="${esc(o.role)}" placeholder="productrice, 1er assistant…"></div></div>
-    <div class="row2"><div><label>Structure</label><input id="f-company" value="${esc(o.company)}" placeholder="boîte de prod, festival…"></div>
-      <div><label>Recommandé·e par</label><input id="f-via" value="${esc(o.via)}" placeholder="qui t'a donné le contact"></div></div>
-    <label>Je veux lui demander</label><textarea id="f-ask" placeholder="un stage sur le tournage de…, un café pour parler de…">${esc(o.ask)}</textarea>
-    <label>Je peux lui proposer</label><textarea id="f-offer" placeholder="mon court-métrage, un coup de main en régie, une traduction FR…">${esc(o.offer)}</textarea>
+  openSheet(`<h3>${ex ? esc(o.name) : met ? "👋 Met at " + esc(met.title) : "Someone to reach out to"}</h3>
+    <div class="row2"><div><label>Name</label><input id="f-name" value="${esc(o.name)}" placeholder="First Last"></div>
+      <div><label>Job / role</label><input id="f-role" value="${esc(o.role)}" placeholder="producer, 1st AD…"></div></div>
+    <div class="row2"><div><label>Company</label><input id="f-company" value="${esc(o.company)}" placeholder="production company, festival…"></div>
+      <div><label>Introduced by</label><input id="f-via" value="${esc(o.via)}" placeholder="who gave you the contact"></div></div>
+    <label>I want to ask</label><textarea id="f-ask" placeholder="a spot on the crew of…, a coffee to talk about…">${esc(o.ask)}</textarea>
+    <label>I can offer</label><textarea id="f-offer" placeholder="my short film, a hand on set, French translation…">${esc(o.offer)}</textarea>
     <div class="link-fields">${LINKS.map(l => `<div><label><span class="lk-ic lk-${l.id}">${l.ic}</span>${l.n}</label>
       <input id="f-${l.id}" type="${l.type || "text"}" value="${esc(o[l.id])}" placeholder="${l.ph}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join("")}</div>
-    <label>À joindre plutôt par</label><div class="seg" id="f-prefer">${[["", "—"], ...LINKS.map(l => [l.id, l.n.split(" ")[0]])].map(([k, n]) =>
+    <label>Best reached by</label><div class="seg" id="f-prefer">${[["", "—"], ...LINKS.map(l => [l.id, l.n.split(" ")[0]])].map(([k, n]) =>
       `<button type="button" data-k="${k}" class="${(o.prefer || "") === k ? "on" : ""}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${n}</button>`).join("")}</div>
-    <div class="row2"><div><label>Où j'en suis</label><select id="f-status">${P_STATUS.map(s => `<option value="${s.id}" ${o.status === s.id ? "selected" : ""}>${s.n}</option>`).join("")}</select></div>
-      <div><label>À faire / relancer le</label><input id="f-due" type="date" value="${esc(o.due)}"></div></div>
-    <label>Adresse sur la carte</label><select id="f-place"><option value="">—</option>${contacts.map(p => `<option value="${p.id}" ${o.placeId === p.id ? "selected" : ""}>${esc(p.name)}${p.address ? " · " + esc(p.address) : ""}</option>`).join("")}
-      <option value="__new">＋ Épingler une nouvelle adresse…</option></select>
-    <label>Notes</label><textarea id="f-note" placeholder="ce qu'on s'est dit, ses projets…">${esc(o.note)}</textarea>
-    ${met ? `<div class="faint" style="font-size:12px;margin-top:6px">Rencontré·e à <a href="#" onclick="eventSheet('${met.id}');return false">${esc(met.title)}</a> · ${fmtDay(met.date)}</div>` : ""}
-    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer ${esc(o.name)} de la liste ?')){remove('people','${o.id}');closeSheet()}">Supprimer</button>` : ""}
-      <button class="btn" onclick="copyApproach()" title="Copie ton message type, avec son prénom">📋 Message</button>
-      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePerson('${o.id}')">Enregistrer</button></div>`);
+    <div class="row2"><div><label>Status</label><select id="f-status">${P_STATUS.map(s => `<option value="${s.id}" ${o.status === s.id ? "selected" : ""}>${s.n}</option>`).join("")}</select></div>
+      <div><label>Follow up on</label><input id="f-due" type="date" value="${esc(o.due)}"></div></div>
+    <label>Address on the map</label><select id="f-place"><option value="">—</option>${contacts.map(p => `<option value="${p.id}" ${o.placeId === p.id ? "selected" : ""}>${esc(p.name)}${p.address ? " · " + esc(p.address) : ""}</option>`).join("")}
+      <option value="__new">＋ Pin a new address…</option></select>
+    <label>Notes</label><textarea id="f-note" placeholder="what you talked about, their projects…">${esc(o.note)}</textarea>
+    ${met ? `<div class="faint" style="font-size:12px;margin-top:6px">Met at <a href="#" onclick="eventSheet('${met.id}');return false">${esc(met.title)}</a> · ${fmtDay(met.date)}</div>` : ""}
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Remove ${esc(o.name)} from the list?')){remove('people','${o.id}');closeSheet()}">Delete</button>` : ""}
+      <button class="btn" onclick="copyApproach()" title="Copy your outreach message with their first name">📋 Message</button>
+      <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="savePerson('${o.id}')">Save</button></div>`);
   personSheet.cur = o;
   if (!ex) setTimeout(() => $("#f-name").focus(), 50);
 }
 /* ---- message d'approche prêt à copier (modèle dans ⚙ Réglages) */
-const DEFAULT_MSG = `Hi {prénom},
+const DEFAULT_MSG = `Hi {first},
 
-I'm {moi}, a French filmmaker in New York from {arrivée} to {retour}.
+I'm {me}, a French filmmaker in New York from {arrival} to {return}.
 {via} suggested I get in touch.
-I'd love to ask you about {demande}.
-In return, I can offer {offre}.
+I'd love to ask you about {ask}.
+In return, I can offer {offer}.
 
 Would you have 20 minutes for a coffee or a quick call while I'm in town?
 
 Best,
-{moi}`;
+{me}`;
 function approachText(p) {
   const s = S.settings, en = d => parseD(d).toLocaleDateString("en-US", {month: "long", day: "numeric"});
-  const v = {"prénom": (p.name || "").trim().split(/\s+/)[0], "nom": p.name || "", "structure": p.company || "", "via": p.via || "",
-    "demande": p.ask || "", "offre": p.offer || "", "moi": s.me || "[ton prénom]", "arrivée": en(s.start), "retour": en(s.end)};
+  const v = {"first": (p.name || "").trim().split(/\s+/)[0], "name": p.name || "", "company": p.company || "", "via": p.via || "",
+    "ask": p.ask || "", "offer": p.offer || "", "me": s.me || "[your name]", "arrival": en(s.start), "return": en(s.end)};
   return (s.msg || DEFAULT_MSG).split("\n")
     .filter(l => !(l.match(/\{[^}]+\}/g) || []).some(k => k.slice(1, -1) in v && !v[k.slice(1, -1)]))   // ligne sans info → enlevée
     .map(l => l.replace(/\{([^}]+)\}/g, (m, k) => k in v ? v[k] : m)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -547,8 +556,8 @@ async function copyApproach(id) {
     p = {...o, name: val("f-name") || o.name, company: val("f-company"), via: val("f-via"), ask: val("f-ask"), offer: val("f-offer")};
   }
   const txt = approachText(p);
-  try { await navigator.clipboard.writeText(txt); toast("Message copié : colle-le où tu veux"); }
-  catch (e) { prompt("Copie le message :", txt); }
+  try { await navigator.clipboard.writeText(txt); toast("Message copied: paste it anywhere"); }
+  catch (e) { prompt("Copy the message:", txt); }
 }
 function savePerson() {
   const o = personSheet.cur, name = val("f-name");
@@ -560,7 +569,7 @@ function savePerson() {
   upsert("people", o); closeSheet();
   if (tab === "cal" && o.metAt) renderCal();
   if (pl === "__new") { placeSheet({id: uid(), kind: "contact", name: o.company || o.name}); placeSheet.linkPerson = o.id; }
-  else toast("Enregistré");
+  else toast("Saved");
 }
 
 /* ------------------------------------------------------------------ inscription aux événements */
@@ -571,7 +580,7 @@ const evClass = e => e.registered ? "ev-ok" : evPending(e) ? "ev-todo" : "";
 function toggleReg(id) {
   const e = S.events.find(x => x.id === id); if (!e) return;
   upsert("events", {...e, registered: !e.registered});
-  toast(!e.registered ? "Inscrit ✓" : "Inscription retirée");
+  toast(!e.registered ? "Registered ✓" : "Registration removed");
 }
 
 /* ------------------------------------------------------------------ billets / tickets joints (stockés sur l'appareil + Google Drive) */
@@ -592,7 +601,7 @@ const FileStore = {
 async function addTickets(files) {
   const o = eventSheet.cur; o.tickets = [...(o.tickets || [])];
   for (const f of files) {
-    if (f.size > 15e6) { toast("Fichier trop lourd (15 Mo max)"); continue; }
+    if (f.size > 15e6) { toast("File too large (15 MB max)"); continue; }
     const id = uid(); await FileStore.put(id, f);
     o.tickets.push({id, name: f.name, type: f.type, size: f.size});
   }
@@ -601,16 +610,16 @@ async function addTickets(files) {
 function renderTicketList() {
   const o = eventSheet.cur, box = $("#f-tickets"); if (!box) return;
   box.innerHTML = (o.tickets || []).map((t, i) => `<div class="ticket"><button type="button" class="tk-open" onclick="openTicket(eventSheet.cur.tickets[${i}])">
-      <i>${/pdf/.test(t.type) ? "📄" : /image/.test(t.type) ? "🖼️" : "🎫"}</i><span>${esc(t.name)}</span><small>${Math.max(1, Math.round((t.size || 0) / 1024))} Ko</small></button>
-      <button type="button" class="tk-del" title="Retirer" onclick="dropTicket(${i})">✕</button></div>`).join("")
-    || `<div class="faint" style="font-size:12.5px">Aucun billet joint.</div>`;
+      <i>${/pdf/.test(t.type) ? "📄" : /image/.test(t.type) ? "🖼️" : "🎫"}</i><span>${esc(t.name)}</span><small>${Math.max(1, Math.round((t.size || 0) / 1024))} KB</small></button>
+      <button type="button" class="tk-del" title="Remove" onclick="dropTicket(${i})">✕</button></div>`).join("")
+    || `<div class="faint" style="font-size:12.5px">No ticket attached.</div>`;
 }
 function dropTicket(i) { const o = eventSheet.cur; const [t] = o.tickets.splice(i, 1); if (t) { FileStore.del(t.id).catch(() => {}); Sync.dropFile(t); } renderTicketList(); }
 async function openTicket(t) {
   const w = window.open("", "_blank");   // ouvert tout de suite (sinon bloqué sur iPhone), rempli ensuite
   let blob = await FileStore.get(t.id).catch(() => null);
   if (!blob && t.drive) blob = await Sync.fetchFile(t).catch(() => null);
-  if (!blob) { w && w.close(); return toast(t.drive ? "Connecte Google pour récupérer ce billet" : "Billet introuvable sur cet appareil"); }
+  if (!blob) { w && w.close(); return toast(t.drive ? "Connect Google to get this ticket" : "Ticket not found on this device"); }
   const url = URL.createObjectURL(blob);
   if (w) w.location.href = url; else location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 60e3);
@@ -628,9 +637,9 @@ function dayItems(d) {
 }
 function renderCal() {
   const first = parseD(calMonth + "-01"), t = today(), s = S.settings;
-  $("#cal-title").textContent = first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}).replace(/^./, c => c.toUpperCase());
+  $("#cal-title").textContent = first.toLocaleDateString("en-US", {month: "long", year: "numeric"}).replace(/^./, c => c.toUpperCase());
   const start = addDays(calMonth + "-01", -((first.getDay() + 6) % 7));
-  let h = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map(d => `<div class="dow">${d}</div>`).join("");
+  let h = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<div class="dow">${d}</div>`).join("");
   for (let i = 0; i < 42; i++) {
     const d = addDays(start, i);
     if (i >= 35 && d.slice(0, 7) !== calMonth) break;
@@ -644,50 +653,50 @@ function renderCal() {
 }
 function calPick(d) { calSel = calSel === d ? null : d; renderCal(); if (innerWidth < 821) $("#agenda").scrollIntoView({behavior: "smooth", block: "start"}); }
 function regBtn(e) {
-  if (!evNeedsReg(e) && !e.registered) return `<span class="tag">sans inscription</span>`;
-  return `<button class="tag regbtn ${e.registered ? "on" : ""}" onclick="event.stopPropagation();toggleReg('${e.id}')">${e.registered ? "☑ Inscrit" : "☐ Inscrit ?"}</button>`;
+  if (!evNeedsReg(e) && !e.registered) return `<span class="tag">no sign-up</span>`;
+  return `<button class="tag regbtn ${e.registered ? "on" : ""}" onclick="event.stopPropagation();toggleReg('${e.id}')">${e.registered ? "☑ Registered" : "☐ Registered?"}</button>`;
 }
 function renderAgenda() {
   const t = today();
   let days;
-  if (calSel) { days = [calSel]; $("#agenda-title").innerHTML = `${esc(fmtLong(calSel))} <span class="right"><button class="btn sm primary" onclick="eventSheet(null,'${calSel}')">＋ Ajouter</button></span>`; }
+  if (calSel) { days = [calSel]; $("#agenda-title").innerHTML = `${esc(fmtLong(calSel))} <span class="right"><button class="btn sm primary" onclick="eventSheet(null,'${calSel}')">＋ Add</button></span>`; }
   else {
     const set = new Set([...live(S.events).map(e => e.date < t && evLast(e) >= t ? t : e.date), ...live(S.people).filter(p => p.due && p.status !== "done").map(p => p.due)].filter(d => d >= t));
-    days = [...set].sort().slice(0, 30); $("#agenda-title").textContent = "À venir";
+    days = [...set].sort().slice(0, 30); $("#agenda-title").textContent = "Coming up";
   }
   const h = days.map(d => {
     const it = dayItems(d);
-    return (calSel ? "" : `<div class="agenda-day">${esc(fmtLong(d))}${d === t ? " · aujourd'hui" : ""}</div>`) + "" + (``) + (it.length ? it.map(x => x.t === "ev"
+    return (calSel ? "" : `<div class="agenda-day">${esc(fmtLong(d))}${d === t ? " · today" : ""}</div>`) + "" + (``) + (it.length ? it.map(x => x.t === "ev"
       ? `<div class="item ${x.cls}" style="--cc:${x.c}" onclick="eventSheet('${x.o.id}')"><div class="badge">${x.o.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(x.o.title)}</div>
-         <div class="s">${esc([x.o.until && x.o.until > x.o.date ? "jusqu'au " + fmtDay(x.o.until) : "", x.o.time && x.o.time + (x.o.end ? "–" + x.o.end : ""), x.o.type, x.o.address].filter(Boolean).join(" · "))}</div>
-         <div class="meta">${regBtn(x.o)}${(x.o.tickets || []).length ? `<span class="tag">🎫 ${x.o.tickets.length} billet${x.o.tickets.length > 1 ? "s" : ""}</span>` : ""}
-         ${x.o.lat != null ? `<button class="tag" onclick="event.stopPropagation();focusPin('${x.o.id}')">📍 Carte</button>` : ""}
-         ${x.o.date <= t ? `<button class="tag" onclick="event.stopPropagation();metSomeone('${x.o.id}')">👋 Rencontré${metPeople(x.o).length ? " · " + metPeople(x.o).length : ""}</button>` : ""}</div></div></div>`
-      : `<div class="item" style="--cc:${x.c}" onclick="personSheet('${x.o.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Relancer ${esc(x.o.name)}</div>
-         <div class="s">${esc(x.o.ask || x.o.role || "")}</div></div></div>`).join("") : `<div class="empty" style="padding:12px">Rien de prévu.</div>`);
+         <div class="s">${esc([x.o.until && x.o.until > x.o.date ? "until " + fmtDay(x.o.until) : "", x.o.time && x.o.time + (x.o.end ? "–" + x.o.end : ""), x.o.type, x.o.address].filter(Boolean).join(" · "))}</div>
+         <div class="meta">${regBtn(x.o)}${(x.o.tickets || []).length ? `<span class="tag">🎫 ${x.o.tickets.length} ticket${x.o.tickets.length > 1 ? "s" : ""}</span>` : ""}
+         ${x.o.lat != null ? `<button class="tag" onclick="event.stopPropagation();focusPin('${x.o.id}')">📍 Map</button>` : ""}
+         ${x.o.date <= t ? `<button class="tag" onclick="event.stopPropagation();metSomeone('${x.o.id}')">👋 Met${metPeople(x.o).length ? " · " + metPeople(x.o).length : ""}</button>` : ""}</div></div></div>`
+      : `<div class="item" style="--cc:${x.c}" onclick="personSheet('${x.o.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Follow up with ${esc(x.o.name)}</div>
+         <div class="s">${esc(x.o.ask || x.o.role || "")}</div></div></div>`).join("") : `<div class="empty" style="padding:12px">Nothing planned.</div>`);
   }).join("");
-  $("#agenda").innerHTML = h || `<div class="empty">Aucun événement à venir.<br>Ajoute les projections, festivals et soirées où tu veux aller.</div>`;
+  $("#agenda").innerHTML = h || `<div class="empty">No upcoming events.<br>Add the screenings, festivals and parties you want to go to.</div>`;
 }
 function eventSheet(id, date, init) {
   const ex = id && S.events.find(e => e.id === id);
-  const o = ex ? {...ex} : {id: uid(), date: date || (today() < S.settings.start ? S.settings.start : today()), type: "Projection", ...(init || {})};
+  const o = ex ? {...ex} : {id: uid(), date: date || (today() < S.settings.start ? S.settings.start : today()), type: "Screening", ...(init || {})};
   geoPick = o.lat != null ? {lat: o.lat, lng: o.lng} : null;
-  openSheet(`<h3>${ex ? "Modifier l'événement" : "Nouvel événement"}</h3>
-    <label>Quoi</label><input id="f-title" value="${esc(o.title)}" placeholder="ex. Projection Tribeca, soirée IFP…">
+  openSheet(`<h3>${ex ? "Edit event" : "New event"}</h3>
+    <label>What</label><input id="f-title" value="${esc(o.title)}" placeholder="e.g. Tribeca screening, IFP mixer…">
     <div class="row2"><div><label>Date</label><input id="f-date" type="date" value="${esc(o.date)}"></div>
-      <div><label>Jusqu'au (plusieurs jours)</label><input id="f-until" type="date" value="${esc(o.until)}"></div></div>
-    <div class="row3"><div><label>Début</label><input id="f-time" type="time" value="${esc(o.time)}"></div><div><label>Fin</label><input id="f-end" type="time" value="${esc(o.end)}"></div>
+      <div><label>Until (multi-day)</label><input id="f-until" type="date" value="${esc(o.until)}"></div></div>
+    <div class="row3"><div><label>Start</label><input id="f-time" type="time" value="${esc(o.time)}"></div><div><label>End</label><input id="f-end" type="time" value="${esc(o.end)}"></div>
       <div><label>Type</label><select id="f-type">${EV_TYPES.map(t => `<option ${o.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div></div>
-    <div class="row2"><div><label>Inscription</label><select id="f-reg">${[["yes", "Requise"], ["check", "À vérifier"], ["no", "Pas besoin"]].map(([k, n]) => `<option value="${k}" ${(o.reg || "yes") === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-      <div><label>&nbsp;</label><label class="regcheck"><input type="checkbox" id="f-registered" ${o.registered ? "checked" : ""}><span>Je suis inscrit·e</span></label></div></div>
-    <label>Billets / tickets</label><div id="f-tickets" class="tickets"></div>
-    <label class="btn sm" style="margin-top:8px;display:inline-flex;color:var(--text)">🎫 Joindre un billet…<input type="file" hidden multiple accept="image/*,application/pdf,.pkpass" onchange="addTickets([...this.files]);this.value=''"></label>
+    <div class="row2"><div><label>Sign-up</label><select id="f-reg">${[["yes", "Required"], ["check", "To check"], ["no", "Not needed"]].map(([k, n]) => `<option value="${k}" ${(o.reg || "yes") === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div><label>&nbsp;</label><label class="regcheck"><input type="checkbox" id="f-registered" ${o.registered ? "checked" : ""}><span>I'm registered</span></label></div></div>
+    <label>Tickets</label><div id="f-tickets" class="tickets"></div>
+    <label class="btn sm" style="margin-top:8px;display:inline-flex;color:var(--text)">🎫 Attach a ticket…<input type="file" hidden multiple accept="image/*,application/pdf,.pkpass" onchange="addTickets([...this.files]);this.value=''"></label>
     ${geoField(o.address, o.lat != null)}
-    <label>Lien (billets, page de l'événement)</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
-    <label>Notes (qui y sera, dress code…)</label><textarea id="f-note">${esc(o.note)}</textarea>
+    <label>Link (tickets, event page)</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
+    <label>Notes (who'll be there, dress code…)</label><textarea id="f-note">${esc(o.note)}</textarea>
     ${ex ? metBlock(o) : ""}
-    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Supprimer cet événement ?')){remove('events','${o.id}');closeSheet()}">Supprimer</button>` : ""}
-      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveEvent()">Enregistrer</button></div>`);
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Delete this event?')){remove('events','${o.id}');closeSheet()}">Delete</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="saveEvent()">Save</button></div>`);
   eventSheet.cur = o; renderTicketList();
   if (!ex) setTimeout(() => $("#f-title").focus(), 50);
 }
@@ -695,13 +704,13 @@ function eventSheet(id, date, init) {
 const metPeople = e => live(S.people).filter(p => p.metAt === e.id);
 function metBlock(e) {
   const ps = metPeople(e);
-  return `<label>Qui j'ai rencontré</label><div class="met">${ps.map(p => `<span class="tag" style="cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}
-    <button type="button" class="btn sm" onclick="metSomeone('${e.id}')">👋 + Quelqu'un</button></div>`;
+  return `<label>Who I met</label><div class="met">${ps.map(p => `<span class="tag" style="cursor:pointer" onclick="personSheet('${p.id}')">👤 ${esc(p.name)}</span>`).join("")}
+    <button type="button" class="btn sm" onclick="metSomeone('${e.id}')">👋 + Someone</button></div>`;
 }
 function metSomeone(id) {
   const e = S.events.find(x => x.id === id); if (!e) return;
   personSheet(null, {metAt: e.id, via: "", status: "followup", due: addDays(evLast(e) > today() ? evLast(e) : today(), 1),
-    note: `Rencontré·e à ${e.title} (${fmtDay(e.date)}).`});
+    note: `Met at ${e.title} (${fmtDay(e.date)}).`});
 }
 function saveEvent() {
   const o = eventSheet.cur, title = val("f-title");
@@ -711,7 +720,7 @@ function saveEvent() {
   Object.assign(o, {title, date: val("f-date"), until: until > val("f-date") ? until : "", time: val("f-time"), end: val("f-end"), type: val("f-type"),
     reg: val("f-reg"), registered: $("#f-registered").checked, address: val("f-addr"), url: val("f-url"), note: val("f-note")});
   if (geoPick) Object.assign(o, geoPick);
-  upsert("events", o); closeSheet(); toast("Événement enregistré");
+  upsert("events", o); closeSheet(); toast("Event saved");
   if (tab === "cal") { calMonth = o.date.slice(0, 7); renderCal(); }
 }
 
@@ -747,21 +756,21 @@ function renderBudget() {
   const todaySpent = al[t] || 0, avg = elapsed ? spentToDate / elapsed : 0, proj = avg * nDays;
   void left;
   $("#budget-stats").innerHTML = `
-    <div class="card stat"><div class="k">Aujourd'hui</div><div class="ring-wrap">${ring(todayBudget ? todaySpent / todayBudget : 0, todaySpent > todayBudget ? "var(--red)" : "var(--lime)")}
-      <div><div class="big num">${trip(todaySpent)}</div><div class="sub">sur ${trip(todayBudget)} dispo aujourd'hui</div></div></div></div>
-    <div class="card stat"><div class="k">Reste par jour</div><div class="big num" style="color:${todayBudget < daily ? "var(--orange)" : "var(--green)"}">${trip(todayBudget)}</div>
-      <div class="sub">prévu au départ : ${trip(daily)} / jour · ${daysLeftIncl} j restants</div></div>
-    <div class="card stat"><div class="k">Dépensé</div><div class="big num">${trip(spent)}</div>
+    <div class="card stat"><div class="k">Today</div><div class="ring-wrap">${ring(todayBudget ? todaySpent / todayBudget : 0, todaySpent > todayBudget ? "var(--red)" : "var(--lime)")}
+      <div><div class="big num">${trip(todaySpent)}</div><div class="sub">of ${trip(todayBudget)} available today</div></div></div></div>
+    <div class="card stat"><div class="k">Left per day</div><div class="big num" style="color:${todayBudget < daily ? "var(--orange)" : "var(--green)"}">${trip(todayBudget)}</div>
+      <div class="sub">planned: ${trip(daily)} / day · ${daysLeftIncl} days left</div></div>
+    <div class="card stat"><div class="k">Spent</div><div class="big num">${trip(spent)}</div>
       <div class="bar" style="margin:8px 0 4px"><i style="width:${Math.min(100, total ? spent / total * 100 : 0)}%;--cc:${spent > total ? "var(--red)" : "var(--accent)"}"></i></div>
-      <div class="sub">sur ${trip(total)} · reste ${trip(total - spent)} (${home(total - spent)})</div></div>
-    <div class="card stat"><div class="k">Moyenne / jour</div><div class="big num">${trip(avg)}</div>
-      <div class="sub">${elapsed ? `à ce rythme : ${trip(proj)} au total <b style="color:${proj > total ? "var(--red)" : "var(--green)"}">${proj > total ? "▲ " + trip(proj - total) + " de trop" : "▼ " + trip(total - proj) + " d'avance"}</b>` : `le voyage commence le ${fmtDay(s.start)}`}</div></div>`;
+      <div class="sub">of ${trip(total)} · ${trip(total - spent)} left (${home(total - spent)})</div></div>
+    <div class="card stat"><div class="k">Average / day</div><div class="big num">${trip(avg)}</div>
+      <div class="sub">${elapsed ? `at this pace: ${trip(proj)} total <b style="color:${proj > total ? "var(--red)" : "var(--green)"}">${proj > total ? "▲ " + trip(proj - total) + " over" : "▼ " + trip(total - proj) + " under"}</b>` : `trip starts ${fmtDay(s.start)}`}</div></div>`;
   // 14 jours
   const days = [...Array(14)].map((_, i) => addDays(t, i - 13)), mx = Math.max(daily * 1.3, ...days.map(d => al[d] || 0)) || 1;
-  $("#spark-legend").textContent = `ligne = ${trip(daily)} / jour`;
+  $("#spark-legend").textContent = `line = ${trip(daily)} / day`;
   $("#spark").innerHTML = `<div class="spark-line"><div class="lim" style="bottom:${daily / mx * 90}px"></div><div class="spark">${days.map(d =>
     `<i class="${(al[d] || 0) > daily ? "over" : ""} ${d === t ? "today" : ""}" style="height:${(al[d] || 0) / mx * 100}%" title="${fmtDay(d)} : ${trip(al[d] || 0)}"></i>`).join("")}</div></div>
-    <div class="row muted" style="font-size:11px;margin-top:4px"><span>${fmtDay(days[0], {day: "numeric", month: "short"})}</span><span class="spacer"></span><span>aujourd'hui</span></div>`;
+    <div class="row muted" style="font-size:11px;margin-top:4px"><span>${fmtDay(days[0], {day: "numeric", month: "short"})}</span><span class="spacer"></span><span>today</span></div>`;
   // catégories
   const byCat = {};
   live(S.expenses).forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + toCur(+e.amount || 0, e.currency || s.cur, s.cur));
@@ -769,7 +778,7 @@ function renderBudget() {
   $("#cats").innerHTML = Object.keys(byCat).length ? CATS.filter(c => byCat[c.id]).sort((a, b) => byCat[b.id] - byCat[a.id]).map(c =>
     `<div class="cat-row"><div class="ico">${c.e}</div><div><div class="lbl"><span>${c.n}</span><span class="num muted">${spent ? Math.round(byCat[c.id] / spent * 100) : 0} %</span></div>
       <div class="bar"><i style="width:${byCat[c.id] / cmax * 100}%;--cc:${c.c}"></i></div></div><div class="num" style="font-weight:600">${trip(byCat[c.id])}</div></div>`).join("")
-    : `<div class="empty">Pas encore de dépense.</div>`;
+    : `<div class="empty">No expenses yet.</div>`;
   // liste
   const by = {};
   live(S.expenses).forEach(e => (by[e.date] = by[e.date] || []).push(e));
@@ -779,26 +788,26 @@ function renderBudget() {
     return `<div class="day-total"><span>${esc(fmtLong(d))}</span><span class="${(al[d] || 0) > daily ? "over" : ""}">${trip(tot)}</span></div>` + by[d].map(e => {
       const c = CATS.find(x => x.id === e.cat) || CATS[CATS.length - 1], v = +e.amount || 0, cur = e.currency || s.cur;
       return `<div class="exp" onclick="expenseSheet('${e.id}')"><div class="ico" style="--cc:${c.c}">${c.e}</div>
-        <div class="grow"><div style="font-weight:600">${esc(e.note || c.n)}</div><div class="muted" style="font-size:12px">${c.n}${+e.spread > 1 ? ` · réparti sur ${e.spread} j` : ""}</div></div>
+        <div class="grow"><div style="font-weight:600">${esc(e.note || c.n)}</div><div class="muted" style="font-size:12px">${c.n}${+e.spread > 1 ? ` · spread over ${e.spread} d` : ""}</div></div>
         <div class="amt num">${money(v, cur)}<small>${cur === s.cur ? money(toCur(v, cur, s.home), s.home) : money(toCur(v, cur, s.cur), s.cur)}</small></div></div>`;
     }).join("");
-  }).join("") : `<div class="empty">Note ici chaque dépense : café, MetroCard, loyer…<br>Le budget par jour se recalcule tout seul.</div>`;
+  }).join("") : `<div class="empty">Log every expense here: coffee, MetroCard, rent…<br>Your daily budget updates itself.</div>`;
 }
 let expCat = "resto";
 function expenseSheet(id) {
   const ex = id && S.expenses.find(e => e.id === id), s = S.settings;
   const o = ex ? {...ex} : {id: uid(), date: today(), currency: s.cur, cat: expCat, spread: 1};
-  openSheet(`<h3>${ex ? "Modifier la dépense" : "Nouvelle dépense"}</h3>
+  openSheet(`<h3>${ex ? "Edit expense" : "New expense"}</h3>
     <div class="row" style="margin-top:12px"><input id="f-amount" class="amount-input num" type="number" inputmode="decimal" step="0.01" value="${esc(o.amount)}" placeholder="0">
       <select id="f-cur" style="width:96px;font-size:18px;font-weight:600">${[s.cur, s.home].map(c => `<option ${o.currency === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
     <div class="muted num" id="f-conv" style="text-align:center;font-size:12.5px;margin-top:6px"></div>
-    <label>Catégorie</label><div class="cat-pick" id="cat-pick">${CATS.map(c => `<button type="button" style="--cc:${c.c}" class="${o.cat === c.id ? "on" : ""}" data-c="${c.id}"><span>${c.e}</span>${c.n}</button>`).join("")}</div>
-    <label>Note</label><input id="f-note" value="${esc(o.note)}" placeholder="ex. bagel + café, MetroCard 7 jours…">
+    <label>Category</label><div class="cat-pick" id="cat-pick">${CATS.map(c => `<button type="button" style="--cc:${c.c}" class="${o.cat === c.id ? "on" : ""}" data-c="${c.id}"><span>${c.e}</span>${c.n}</button>`).join("")}</div>
+    <label>Note</label><input id="f-note" value="${esc(o.note)}" placeholder="e.g. bagel + coffee, 7-day MetroCard…">
     <div class="row2"><div><label>Date</label><input id="f-date" type="date" value="${esc(o.date)}"></div>
-      <div><label>Répartir sur (jours)</label><input id="f-spread" type="number" min="1" inputmode="numeric" value="${esc(o.spread || 1)}" title="ex. un loyer mensuel : 30"></div></div>
-    <div class="faint" style="font-size:12px;margin-top:6px">Répartir : pour un loyer ou un abonnement, le montant compte un peu chaque jour au lieu de tout plomber d'un coup.</div>
-    <div class="foot">${ex ? `<button class="btn danger left" onclick="remove('expenses','${o.id}');closeSheet()">Supprimer</button>` : ""}
-      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveExpense()">Enregistrer</button></div>`);
+      <div><label>Spread over (days)</label><input id="f-spread" type="number" min="1" inputmode="numeric" value="${esc(o.spread || 1)}" title="e.g. monthly rent: 30"></div></div>
+    <div class="faint" style="font-size:12px;margin-top:6px">Spread: for rent or a subscription, the amount counts a little each day instead of hitting one day.</div>
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="remove('expenses','${o.id}');closeSheet()">Delete</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="saveExpense()">Save</button></div>`);
   expenseSheet.cur = o;
   $$("#cat-pick button").forEach(b => b.onclick = () => { o.cat = b.dataset.c; $$("#cat-pick button").forEach(x => x.classList.toggle("on", x === b)); if (b.dataset.c === "loyer" && +$("#f-spread").value <= 1) $("#f-spread").value = 30; });
   const conv = () => { const v = +$("#f-amount").value || 0, c = $("#f-cur").value, other = c === s.cur ? s.home : s.cur;
@@ -810,31 +819,31 @@ function saveExpense() {
   const o = expenseSheet.cur, v = parseFloat(String($("#f-amount").value).replace(",", "."));
   if (!v) return $("#f-amount").focus();
   Object.assign(o, {amount: v, currency: val("f-cur"), note: val("f-note"), date: val("f-date") || today(), spread: Math.max(1, parseInt(val("f-spread")) || 1)});
-  expCat = o.cat; upsert("expenses", o); closeSheet(); toast("Dépense ajoutée");
+  expCat = o.cat; upsert("expenses", o); closeSheet(); toast("Expense added");
 }
 
 /* ------------------------------------------------------------------ RÉGLAGES */
 function settingsSheet() {
   const s = S.settings;
-  openSheet(`<h3>Réglages</h3><div class="lead">Ton séjour et ton budget.</div>
-    <div class="row3"><div><label>Arrivée à New York</label><input id="s-start" type="date" value="${s.start}"></div>
-      <div><label>Heure du vol aller</label><input id="s-time" type="time" value="${s.flight || ""}"></div>
-      <div><label>Retour</label><input id="s-end" type="date" value="${s.end}"></div></div>
-    <div class="row2"><div><label>Budget total du séjour</label><input id="s-total" type="number" inputmode="decimal" value="${s.total}"></div>
-      <div><label>Monnaie du budget</label><select id="s-cur">${["USD", "EUR"].map(c => `<option ${s.cur === c ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
-    <div class="row2"><div><label>Monnaie de chez toi</label><select id="s-home">${["EUR", "USD", "CHF", "GBP", "CAD"].map(c => `<option ${s.home === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-      <div><label>Taux (1 ${s.cur} = … ${s.home})</label><input id="s-rate" type="number" step="0.0001" value="${s.rate}" ${s.rateAuto ? "disabled" : ""}></div></div>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-auto" style="width:auto" ${s.rateAuto ? "checked" : ""} onchange="$('#s-rate').disabled=this.checked"> Taux mis à jour automatiquement chaque jour${s.rateDate ? ` (dernier : ${fmtDay(s.rateDate)})` : ""}</label>
-    <label>Ton prénom (pour le message d'approche)</label><input id="s-me" value="${esc(s.me || "")}" placeholder="ex. Alex">
-    <label>Message d'approche</label><textarea id="s-msg" rows="9" style="font-size:13px">${esc(s.msg || DEFAULT_MSG)}</textarea>
-    <div class="faint" style="font-size:11.5px;margin-top:4px">Remplacés automatiquement : {prénom} {nom} {structure} {via} {demande} {offre} {moi} {arrivée} {retour}. Une ligne dont l'info manque est retirée.</div>
-    <label>Sauvegarde</label><div class="row"><button class="btn sm" onclick="exportData()">Exporter (fichier)</button>
-      <label class="btn sm" style="margin:0;color:var(--text)">Importer…<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
-    <div class="foot"><button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="saveSettings()">Enregistrer</button></div>`);
+  openSheet(`<h3>Settings</h3><div class="lead">Your trip and your budget.</div>
+    <div class="row3"><div><label>Arrival in New York</label><input id="s-start" type="date" value="${s.start}"></div>
+      <div><label>Outbound flight time</label><input id="s-time" type="time" value="${s.flight || ""}"></div>
+      <div><label>Return</label><input id="s-end" type="date" value="${s.end}"></div></div>
+    <div class="row2"><div><label>Total trip budget</label><input id="s-total" type="number" inputmode="decimal" value="${s.total}"></div>
+      <div><label>Budget currency</label><select id="s-cur">${["USD", "EUR"].map(c => `<option ${s.cur === c ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
+    <div class="row2"><div><label>Home currency</label><select id="s-home">${["EUR", "USD", "CHF", "GBP", "CAD"].map(c => `<option ${s.home === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+      <div><label>Rate (1 ${s.cur} = … ${s.home})</label><input id="s-rate" type="number" step="0.0001" value="${s.rate}" ${s.rateAuto ? "disabled" : ""}></div></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-auto" style="width:auto" ${s.rateAuto ? "checked" : ""} onchange="$('#s-rate').disabled=this.checked"> Update the rate automatically every day${s.rateDate ? ` (last: ${fmtDay(s.rateDate)})` : ""}</label>
+    <label>Your first name (for the outreach message)</label><input id="s-me" value="${esc(s.me || "")}" placeholder="e.g. Alex">
+    <label>Outreach message</label><textarea id="s-msg" rows="9" style="font-size:13px">${esc(s.msg || DEFAULT_MSG)}</textarea>
+    <div class="faint" style="font-size:11.5px;margin-top:4px">Filled in automatically: {first} {name} {company} {via} {ask} {offer} {me} {arrival} {return}. A line whose info is missing is dropped.</div>
+    <label>Backup</label><div class="row"><button class="btn sm" onclick="exportData()">Export (file)</button>
+      <label class="btn sm" style="margin:0;color:var(--text)">Import…<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
+    <div class="foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="saveSettings()">Save</button></div>`);
 }
 function saveSettings() {
   const start = val("s-start"), end = val("s-end");
-  if (!start || !end || end < start) return toast("Vérifie les dates");
+  if (!start || !end || end < start) return toast("Check the dates");
   const auto = $("#s-auto").checked, cur = val("s-cur"), homeC = val("s-home");
   const curChanged = cur !== S.settings.cur || homeC !== S.settings.home;
   setSettings({start, end, flight: val("s-time"), total: +val("s-total") || 0, cur, home: homeC, rateAuto: auto, rate: auto ? S.settings.rate : +val("s-rate") || 1, rateDate: curChanged ? "" : S.settings.rateDate,
@@ -848,7 +857,7 @@ function exportData() {
 }
 async function importData(f) {
   if (!f) return;
-  try { const d = JSON.parse(await f.text()); S = merge(S, d); changed(); closeSheet(); toast("Importé"); } catch (e) { toast("Fichier illisible"); }
+  try { const d = JSON.parse(await f.text()); S = merge(S, d); changed(); closeSheet(); toast("Imported"); } catch (e) { toast("Unreadable file"); }
 }
 
 /* ------------------------------------------------------------------ fusion (deux appareils) */
@@ -883,13 +892,13 @@ const Sync = {
         if (r.error) { this.error = r.error; this.status(); return; }
         this.token = r.access_token; this.exp = NOW() + (r.expires_in - 60) * 1000; this.error = "";
         localStorage.setItem(KEY + ":tok", JSON.stringify({v: this.token, exp: this.exp})); localStorage.setItem(KEY + ":g", "1");
-        closeSheet(); toast("Google connecté"); this.run();
+        closeSheet(); toast("Google connected"); this.run();
       }});
     return this.client;
   },
   connect() {
     if (!this.configured) return syncSheet();
-    const c = this.makeClient(); if (!c) return toast("Google pas encore chargé, réessaie dans 2 s");
+    const c = this.makeClient(); if (!c) return toast("Google not loaded yet, try again in 2 s");
     c.requestAccessToken({prompt: this.linked ? "" : "consent"});
   },
   disconnect() {
@@ -957,43 +966,62 @@ const Sync = {
   status() {
     const dot = $("#sync-dot"), lbl = $("#sync-lbl");
     dot.className = "dot " + (this.busy ? "busy" : this.error ? "err" : this.token ? "on" : "");
-    lbl.textContent = this.busy ? "Synchro…" : this.error ? "Erreur de synchro" : this.token ? (this.last ? "Synchronisé" : "Google connecté")
-      : this.linked ? "Reconnecter Google" : "Sur cet appareil";
+    lbl.textContent = this.busy ? "Syncing…" : this.error ? "Sync error" : this.token ? (this.last ? "Synced" : "Google connected")
+      : this.linked ? "Reconnect Google" : "On this device";
   }
 };
 function syncSheet() {
-  if (!Sync.configured) return openSheet(`<h3>Synchro Google</h3>
-    <div class="lead">Pour retrouver tes données sur ton iPhone et ici, l'appli les range dans un dossier caché de ton Google Drive (invisible dans Drive, rien d'autre n'est lu).</div>
-    <p class="muted" style="margin-top:10px">Il reste à créer l'identifiant Google de l'appli (une fois, 5 minutes) et à le coller dans <b>config.js</b>. Tant que ce n'est pas fait, tout est enregistré sur cet appareil seulement.</p>
+  if (!Sync.configured) return openSheet(`<h3>Google sync</h3>
+    <div class="lead">To get your data on both your iPhone and here, the app keeps it in a hidden folder of your Google Drive (invisible in Drive, nothing else is read).</div>
+    <p class="muted" style="margin-top:10px">The app's Google client ID still has to be created (once, 5 minutes) and pasted into <b>config.js</b>. Until then, everything is saved on this device only.</p>
     <div class="foot"><button class="btn primary" onclick="closeSheet()">OK</button></div>`);
   const lastTxt = Sync.last ? new Date(Sync.last).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}) : "";
-  openSheet(`<h3>Synchro Google</h3>
-    <div class="lead">Tes données sont rangées dans un dossier caché de ton Google Drive : ouvre l'appli sur ton iPhone et connecte le même compte pour tout retrouver.</div>
-    <div class="pill" style="margin-top:12px"><span class="dot ${Sync.token ? "on" : ""}"></span><b>${Sync.token ? "Connecté" : Sync.linked ? "Session expirée" : "Pas connecté"}</b>${lastTxt ? " · dernière synchro " + lastTxt : ""}</div>
-    ${Sync.error ? `<p style="color:var(--red);margin-top:10px">Dernière erreur : ${esc(Sync.error)}</p>` : ""}
-    <div class="foot">${Sync.linked ? `<button class="btn danger left" onclick="Sync.disconnect()">Déconnecter</button>` : ""}
-      <button class="btn" onclick="closeSheet()">Fermer</button>
-      ${Sync.token ? `<button class="btn primary" onclick="Sync.run();closeSheet()">Synchroniser maintenant</button>` : `<button class="btn primary" onclick="Sync.connect()">Se connecter avec Google</button>`}</div>`);
+  openSheet(`<h3>Google sync</h3>
+    <div class="lead">Your data lives in a hidden folder of your Google Drive: open the app on your iPhone and connect the same account to get everything.</div>
+    <div class="pill" style="margin-top:12px"><span class="dot ${Sync.token ? "on" : ""}"></span><b>${Sync.token ? "Connected" : Sync.linked ? "Session expired" : "Not connected"}</b>${lastTxt ? " · last sync " + lastTxt : ""}</div>
+    ${Sync.error ? `<p style="color:var(--red);margin-top:10px">Last error: ${esc(Sync.error)}</p>` : ""}
+    <div class="foot">${Sync.linked ? `<button class="btn danger left" onclick="Sync.disconnect()">Disconnect</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Close</button>
+      ${Sync.token ? `<button class="btn primary" onclick="Sync.run();closeSheet()">Sync now</button>` : `<button class="btn primary" onclick="Sync.connect()">Sign in with Google</button>`}</div>`);
 }
+
+/* logements trouvés le 18 déc. 2026 : [note française d'origine, nom anglais, note anglaise] */
+const HOUSING_EN = {
+  "log-ch-rogers": ["⭐ Meilleur rapport qualité-prix. Chambre queen meublée dans un 4 ch./2 sdb, terrasse, gym, rooftop, AC. Bail flexible dès 1 mois. Charges en plus (à demander, ~150 $ chez Settle). Caution à demander. Opérateur de coliving (pas un particulier).",
+    "Furnished room, Rogers Ave (Settle) — Crown Heights", "⭐ Best value. Furnished queen room in a 4BR/2BA, terrace, gym, rooftop, AC. Flexible lease from 1 month. Utilities extra (ask; ~$150 at Settle). Ask about the deposit. Co-living company, not a private person."],
+  "log-ch-11213": ["⭐ La moins chère : 1 100 $ tout compris, meublée, pas de durée minimum. Demander si un départ fin janv. → fin mars est OK. Commerces à 2-5 min.",
+    "Large furnished room — Crown Heights (bills incl.)", "⭐ Cheapest: $1,100 all-in, furnished, no minimum stay. Ask if late Jan → late March works. Shops 2–5 min away."],
+  "log-lg-subletny": ["Vrai sublet, meublé, charges incluses, salle de bain privée, lave-linge, AC, wifi. Séjour minimum 2 semaines. Emplacement approximatif (quartier seulement).",
+    "Room + private bath — Lefferts Gardens (SubletNY)", "Real sublet, furnished, bills included, private bathroom, washer, AC, wifi. 2-week minimum. Location approximate (neighborhood only)."],
+  "log-bw-madison": ["Quartier créatif (Bushwick Collective, House of Yes, Elsewhere). L à 3 min, Manhattan en 14 min. Bail 1-18 mois. ⚠ + 170 $/mois de charges → ~1 660 $ : au-dessus du budget.",
+    "Furnished room, Madison St (Settle) — Bushwick", "Creative area (Bushwick Collective, House of Yes, Elsewhere). L train 3 min away, Manhattan in 14 min. 1–18 month lease. ⚠ + $170/mo utilities → ~$1,660: over budget."],
+  "log-as-park": ["Pas cher, mais à négocier : sublet prévu du 1er janv. au 1er avril (3 mois), NON meublé, charges en plus, caution 1 000 $. N/W à 12-15 min à pied. Annonce « Early Bird » : contact possible après 7 jours sans compte payant.",
+    "Room in a house on Astoria Park — Jan–Apr sublet", "Cheap but needs negotiating: sublet runs Jan 1 → Apr 1 (3 months), UNfurnished, utilities extra, $1,000 deposit. N/W 12–15 min walk. “Early Bird” ad: free contact only after 7 days."],
+};
 
 /* ------------------------------------------------------------------ événements proposés (ajoutés une fois) */
 const SUGGESTED_EVENTS = [
-  {id: "sugg-bpl-litfilm", title: "LitFilm : « Talking Story » (doc sur Maxine Hong Kingston)", date: "2027-01-30", time: "18:00", end: "19:00", type: "Projection",
+  {id: "sugg-bpl-litfilm", title: "LitFilm: “Talking Story” (doc on Maxine Hong Kingston)", date: "2027-01-30", time: "18:00", end: "19:00", type: "Screening",
     address: "Central Library, Dweck Center, 10 Grand Army Plaza, Brooklyn", lat: 40.6725, lng: -73.9683, url: "https://www.bklynlibrary.org/litfilm", reg: "yes",
-    note: "Gratuit, réservation obligatoire. Info relevée sur un agrégateur : à confirmer sur le site de la Brooklyn Public Library."},
-  {id: "sugg-alliance-anim", title: "Courts-métrages d'animation — L'Alliance New York", date: "2027-02-06", time: "10:30", type: "Projection",
+    note: "Free, reservation required. Found on an aggregator: confirm on the Brooklyn Public Library site.",
+    noteFr: "Gratuit, réservation obligatoire. Info relevée sur un agrégateur : à confirmer sur le site de la Brooklyn Public Library."},
+  {id: "sugg-alliance-anim", title: "Animated shorts — L'Alliance New York", date: "2027-02-06", time: "10:30", type: "Screening",
     address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, url: "https://lallianceny.org/events/", reg: "yes",
-    note: "Gratuit sur RSVP. Peut-être orienté jeune public : à vérifier. Bon lieu pour le réseau français à New York."},
+    note: "Free with RSVP. May be aimed at kids: check. Good spot for the French network in New York.",
+    noteFr: "Gratuit sur RSVP. Peut-être orienté jeune public : à vérifier. Bon lieu pour le réseau français à New York."},
   {id: "sugg-moma-docfortnight", title: "Doc Fortnight (MoMA)", date: "2027-02-25", until: "2027-02-28", type: "Festival",
     address: "MoMA, 11 W 53rd St, Manhattan", lat: 40.7614, lng: -73.9776, url: "https://www.moma.org/visit/film", reg: "check",
-    note: "Festival documentaire. Dates et gratuité à confirmer ; les billets cinéma du MoMA se retirent au comptoir."},
+    note: "Documentary festival. Dates and pricing to confirm; MoMA film tickets are picked up at the desk.",
+    noteFr: "Festival documentaire. Dates et gratuité à confirmer ; les billets cinéma du MoMA se retirent au comptoir."},
   {id: "sugg-rdv-french-cinema", title: "Rendez-Vous with French Cinema", date: "2027-03-04", until: "2027-03-14", type: "Festival",
     address: "Film at Lincoln Center, 165 W 65th St, Manhattan", lat: 40.7735, lng: -73.9835,
     url: "https://www.filmlinc.org/daily/film-at-lincoln-center-unveils-winter-2027-lineup/", reg: "yes",
-    note: "Payant, mais idéal pour le réseau : équipes de films français, Unifrance, distributeurs. Dates Unifrance encore provisoires."},
+    note: "Paid, but great for networking: French film crews, Unifrance, distributors. Unifrance dates still tentative.",
+    noteFr: "Payant, mais idéal pour le réseau : équipes de films français, Unifrance, distributeurs. Dates Unifrance encore provisoires."},
   {id: "sugg-nyc-cinema-week", title: "NYC Cinema Week", date: "2027-03-19", until: "2027-03-25", type: "Festival",
-    address: "Partout à New York", url: "https://newsroomamerica.com/a/H8zKQontCMpmVelI0hcol0vlq9T/mayor_mamdani_and_mome_unveil_film_concierge_services_a_3_million_filmmaker_fund_free_indie_films_on_nyc_media_and_a_2027_cinema_week_to_boost_local_production.html",
-    reg: "check", note: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
+    address: "All over New York", url: "https://newsroomamerica.com/a/H8zKQontCMpmVelI0hcol0vlq9T/mayor_mamdani_and_mome_unveil_film_concierge_services_a_3_million_filmmaker_fund_free_indie_films_on_nyc_media_and_a_2027_cinema_week_to_boost_local_production.html",
+    reg: "check", note: "The city's cinema week: cheap screenings, free tickets, events. Watch for the lineup.",
+    noteFr: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
 ];
 function seedEvents() {
   if (localStorage.getItem(KEY + ":evSeed1") === "1") return;
@@ -1002,7 +1030,7 @@ function seedEvents() {
   localStorage.setItem(KEY + ":evSeed1", "1");
   if (added) persist();
 }
-seedEvents();
+seedEvents(); toEnglish();
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
@@ -1010,12 +1038,12 @@ function tickCountdown() {
   const dep = parseD(s.start); if (s.flight) { const [h, m] = s.flight.split(":"); dep.setHours(+h, +m); }
   const ret = parseD(s.end), now = new Date();
   let ms = dep - now, lbl;
-  if (ms > 0) lbl = "Décollage dans";
-  else { ms = ret - now; lbl = ms > 0 ? "Retour dans" : null; }
+  if (ms > 0) lbl = "Takeoff in";
+  else { ms = ret - now; lbl = ms > 0 ? "Flying home in" : null; }
   if (!lbl) { el.hidden = true; return; }
   el.hidden = false;
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
-  el.innerHTML = `<span class="cd-l">${lbl === "Décollage dans" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b>${d}</b><small>j</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
+  el.innerHTML = `<span class="cd-l">${lbl === "Takeoff in" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b>${d}</b><small>d</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
 }
 setInterval(tickCountdown, 1000);
 

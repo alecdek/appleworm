@@ -3,9 +3,9 @@
    entre aujourd'hui et le jour du départ ; + des petites habitudes quotidiennes. Tout est modifiable. */
 "use strict";
 const PREP_CATS = {
-  admin: {n: "Admin", e: "🛂", c: "#FFE600"}, logement: {n: "Logement", e: "🏠", c: "#C6FF00"},
-  reseau: {n: "Réseau & RDV", e: "🤝", c: "#19F0E8"}, events: {n: "Événements", e: "🎟️", c: "#FF8A00"},
-  matos: {n: "Matos vidéo", e: "🎥", c: "#FF2E88"}, budget: {n: "Budget", e: "💵", c: "#8C5BFF"}};
+  admin: {n: "Admin", e: "🛂", c: "#FFE600"}, logement: {n: "Housing", e: "🏠", c: "#C6FF00"},
+  reseau: {n: "Networking", e: "🤝", c: "#19F0E8"}, events: {n: "Events", e: "🎟️", c: "#FF8A00"},
+  matos: {n: "Camera gear", e: "🎥", c: "#FF2E88"}, budget: {n: "Budget", e: "💵", c: "#8C5BFF"}};
 
 /* Plan réaliste. Pour chaque tâche : [catégorie, au plus tôt J-x, au plus tard J-y, titre, lien, pendant les fêtes ?]
    – « au plus tôt » : inutile de la faire avant (ex. charger les batteries la veille) ;
@@ -14,55 +14,56 @@ const PREP_CATS = {
    Le planificateur place au maximum 2 tâches par jour, rien les 24-25 et 31 déc.-1er janv., l'urgent d'abord. */
 const PREP_DEPS = {2: [1, 1], 14: [13, 5], 20: [16, 2], 19: [17, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2]};   // tâche : [tâche préalable, jours d'attente]
 const PREP_PLAN = [
-  ["admin", 60, 30, "Vérifier le passeport : biométrique, valide 6 mois après le retour"],
-  ["admin", 60, 32, "Choisir le statut : ESTA = 90 jours max et pas de travail payé ; au-delà ou pour être payé → visa (J-1, O-1…)", "https://esta.cbp.dhs.gov/"],
-  ["admin", 60, 21, "Faire la demande d'ESTA (ou de visa) sur le site officiel uniquement", "https://esta.cbp.dhs.gov/"],
-  ["admin", 60, 14, "Souscrire une assurance santé voyage qui couvre les frais médicaux aux USA"],
-  ["admin", 60, 28, "Acheter les billets d'avion (aller + retour dans les 90 jours)"],
-  ["admin", 40, 10, "Carte bancaire sans frais à l'étranger + prévenir la banque des dates"],
-  ["admin", 21, 3, "eSIM ou forfait US (données + numéro américain pour les rendez-vous)"],
-  ["admin", 14, 3, "Copies numériques des papiers (passeport, ESTA, assurance) dans le cloud"],
-  ["admin", 7, 2, "Imprimer l'adresse du premier logement + le billet retour (douane)"],
-  ["admin", 1, 0, "Enregistrement en ligne du vol + vérifier le poids des bagages"],
-  ["logement", 60, 30, "Définir quartiers visés, budget loyer et dates (sublet 3 mois)"],
-  ["logement", 60, 28, "S'inscrire aux sites/groupes de sublets et créer des alertes", "https://www.listingsproject.com/"],
-  ["logement", 50, 21, "Épingler 10 annonces sur la carte Appleworm"],
-  ["logement", 40, 14, "Contacter 5 propriétaires, demander une visite vidéo", "", 1],
-  ["logement", 30, 7, "Réserver le logement (ou au moins les 2 premières semaines) — jamais de virement sans visite"],
-  ["reseau", 60, 28, "Lister 30 personnes à contacter dans l'onglet « À contacter » (prods, réals, techniciens, agents)"],
-  ["reseau", 60, 24, "Mettre à jour CV anglais, showreel, site et LinkedIn (localisation : New York)"],
-  ["reseau", 60, 24, "Écrire un message d'approche court en anglais (qui je suis / ce que je demande / ce que j'offre)"],
-  ["reseau", 50, 21, "Demander à mon réseau en France des présentations à des gens de NYC", "", 1],
-  ["reseau", 40, 18, "Première vague : 10 messages de prise de contact", "", 1],
-  ["reseau", 30, 7, "Cartes de visite / QR code vers le showreel"],
-  ["reseau", 30, 10, "Deuxième vague : 10 messages + relances de la première", "", 1],
-  ["reseau", 40, 7, "Adhérer à 1–2 réseaux pros (The Gotham, communauté française du cinéma à NYC…)", "https://thegotham.org/"],
-  ["reseau", 21, 4, "Caler 5 cafés / visios pour la première semaine sur place", "", 1],
-  ["reseau", 14, 3, "Relancer tous les « contactés » sans réponse", "", 1],
-  ["reseau", 5, 1, "Confirmer les RDV de la première semaine (date, lieu épinglé)", "", 1],
-  ["events", 60, 28, "S'abonner aux newsletters : Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "https://www.filmlinc.org/"],
-  ["events", 60, 21, "Repérer les festivals pendant le séjour et les mettre dans l'agenda"],
-  ["events", 40, 14, "Repérer les projections gratuites / RSVP (bibliothèques, L'Alliance, écoles de cinéma)"],
-  ["events", 30, 3, "S'inscrire aux événements qui demandent un RSVP (onglet Agenda : ceux qui tremblent)"],
-  ["events", 14, 2, "Préparer la première semaine : 1 événement réseau + 2 projections"],
-  ["matos", 60, 21, "Inventaire du matos vidéo + liste de ce qui manque"],
-  ["matos", 40, 10, "Factures / liste de série du matériel pour la douane (carnet ATA si usage pro)"],
-  ["matos", 40, 10, "Assurance du matériel à l'étranger"],
-  ["matos", 30, 5, "Adaptateurs US, chargeurs, cartes mémoire, disque de sauvegarde"],
-  ["matos", 14, 3, "Batteries lithium : en cabine uniquement, vérifier les Wh autorisés"],
-  ["matos", 10, 3, "Tester tout le matos, nettoyer capteurs et objectifs"],
-  ["matos", 2, 1, "Charger toutes les batteries, formater les cartes"],
-  ["budget", 60, 28, "Fixer le budget total et les dates dans Appleworm (⚙)"],
-  ["budget", 40, 10, "Prévoir la caution et le premier loyer + une réserve d'urgence"],
-  ["budget", 10, 2, "Retirer un peu de dollars pour l'arrivée (MetroCard/OMNY, taxi)"],
+  ["admin", 60, 30, "Check passport: biometric, valid 6 months past return"],
+  ["admin", 60, 32, "Pick your status: ESTA = 90 days max, no paid work; longer or paid → visa (J-1, O-1…)", "https://esta.cbp.dhs.gov/"],
+  ["admin", 60, 21, "Apply for the ESTA (or visa) on the official site only", "https://esta.cbp.dhs.gov/"],
+  ["admin", 60, 14, "Get travel health insurance that covers US medical costs"],
+  ["admin", 60, 28, "Book flights (round trip within 90 days)"],
+  ["admin", 40, 10, "No-fee card abroad + tell the bank your dates"],
+  ["admin", 21, 3, "US eSIM or plan (data + a US number for meetings)"],
+  ["admin", 14, 3, "Digital copies of documents (passport, ESTA, insurance) in the cloud"],
+  ["admin", 7, 2, "Print first address + return ticket (customs)"],
+  ["admin", 1, 0, "Online check-in + check baggage weight"],
+  ["logement", 60, 30, "Pick neighborhoods, rent budget and dates (sublet)"],
+  ["logement", 60, 28, "Join sublet sites/groups and set up alerts", "https://www.listingsproject.com/"],
+  ["logement", 50, 21, "Pin 10 listings on the Appleworm map"],
+  ["logement", 40, 14, "Contact 5 landlords, ask for a video tour", "", 1],
+  ["logement", 30, 7, "Book housing (or at least the first 2 weeks) — never wire money without a tour"],
+  ["reseau", 60, 28, "List 30 people to reach in the People tab (producers, directors, crew, agents)"],
+  ["reseau", 60, 24, "Update English CV, reel, website and LinkedIn (location: New York)"],
+  ["reseau", 60, 24, "Write a short outreach message (who I am / what I ask / what I offer)"],
+  ["reseau", 50, 21, "Ask my network in France for intros to NYC people", "", 1],
+  ["reseau", 40, 18, "First wave: 10 outreach messages", "", 1],
+  ["reseau", 30, 7, "Business cards / QR code to the reel"],
+  ["reseau", 30, 10, "Second wave: 10 messages + follow-ups on the first", "", 1],
+  ["reseau", 40, 7, "Join 1–2 pro networks (The Gotham, French film community in NYC…)", "https://thegotham.org/"],
+  ["reseau", 21, 4, "Set up 5 coffees / calls for the first week there", "", 1],
+  ["reseau", 14, 3, "Follow up with everyone who hasn't replied", "", 1],
+  ["reseau", 5, 1, "Confirm first-week meetings (date, pinned place)", "", 1],
+  ["events", 60, 28, "Subscribe to newsletters: Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "https://www.filmlinc.org/"],
+  ["events", 60, 21, "Find festivals during the trip and add them to the calendar"],
+  ["events", 40, 14, "Find free / RSVP screenings (libraries, L'Alliance, film schools)"],
+  ["events", 30, 3, "Register for RSVP events (Calendar tab: the shaking ones)"],
+  ["events", 14, 2, "Plan week one: 1 networking event + 2 screenings"],
+  ["matos", 60, 21, "Inventory camera gear + list what's missing"],
+  ["matos", 40, 10, "Gear receipts / serial list for customs (ATA carnet if pro use)"],
+  ["matos", 40, 10, "Insure gear abroad"],
+  ["matos", 30, 5, "US adapters, chargers, memory cards, backup drive"],
+  ["matos", 14, 3, "Lithium batteries: carry-on only, check allowed Wh"],
+  ["matos", 10, 3, "Test all gear, clean sensors and lenses"],
+  ["matos", 2, 1, "Charge all batteries, format cards"],
+  ["budget", 60, 28, "Set total budget and dates in Appleworm (⚙)"],
+  ["budget", 40, 10, "Plan deposit + first rent + an emergency fund"],
+  ["budget", 10, 2, "Get some dollars for arrival (MetroCard/OMNY, cab)"],
 ];
 const PREP_HABITS = [
-  ["reseau", "Envoyer 2 messages de prise de contact"],
-  ["reseau", "Faire 1 relance"],
-  ["events", "Repérer 1 événement et l'ajouter à l'agenda"],
-  ["logement", "10 min de veille sur les annonces de logement"],
+  ["reseau", "Send 2 outreach messages"],
+  ["reseau", "Do 1 follow-up"],
+  ["events", "Find 1 event and add it to the calendar"],
+  ["logement", "10 min scanning housing listings"],
 ];
 
+const PREP_FR = ["Vérifier le passeport : biométrique, valide 6 mois après le retour", "Choisir le statut : ESTA = 90 jours max et pas de travail payé ; au-delà ou pour être payé → visa (J-1, O-1…)", "Faire la demande d'ESTA (ou de visa) sur le site officiel uniquement", "Souscrire une assurance santé voyage qui couvre les frais médicaux aux USA", "Acheter les billets d'avion (aller + retour dans les 90 jours)", "Carte bancaire sans frais à l'étranger + prévenir la banque des dates", "eSIM ou forfait US (données + numéro américain pour les rendez-vous)", "Copies numériques des papiers (passeport, ESTA, assurance) dans le cloud", "Imprimer l'adresse du premier logement + le billet retour (douane)", "Enregistrement en ligne du vol + vérifier le poids des bagages", "Définir quartiers visés, budget loyer et dates (sublet 3 mois)", "S'inscrire aux sites/groupes de sublets et créer des alertes", "Épingler 10 annonces sur la carte Appleworm", "Contacter 5 propriétaires, demander une visite vidéo", "Réserver le logement (ou au moins les 2 premières semaines) — jamais de virement sans visite", "Lister 30 personnes à contacter dans l'onglet « À contacter » (prods, réals, techniciens, agents)", "Mettre à jour CV anglais, showreel, site et LinkedIn (localisation : New York)", "Écrire un message d'approche court en anglais (qui je suis / ce que je demande / ce que j'offre)", "Demander à mon réseau en France des présentations à des gens de NYC", "Première vague : 10 messages de prise de contact", "Cartes de visite / QR code vers le showreel", "Deuxième vague : 10 messages + relances de la première", "Adhérer à 1–2 réseaux pros (The Gotham, communauté française du cinéma à NYC…)", "Caler 5 cafés / visios pour la première semaine sur place", "Relancer tous les « contactés » sans réponse", "Confirmer les RDV de la première semaine (date, lieu épinglé)", "S'abonner aux newsletters : Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "Repérer les festivals pendant le séjour et les mettre dans l'agenda", "Repérer les projections gratuites / RSVP (bibliothèques, L'Alliance, écoles de cinéma)", "S'inscrire aux événements qui demandent un RSVP (onglet Agenda : ceux qui tremblent)", "Préparer la première semaine : 1 événement réseau + 2 projections", "Inventaire du matos vidéo + liste de ce qui manque", "Factures / liste de série du matériel pour la douane (carnet ATA si usage pro)", "Assurance du matériel à l'étranger", "Adaptateurs US, chargeurs, cartes mémoire, disque de sauvegarde", "Batteries lithium : en cabine uniquement, vérifier les Wh autorisés", "Tester tout le matos, nettoyer capteurs et objectifs", "Charger toutes les batteries, formater les cartes", "Fixer le budget total et les dates dans Appleworm (⚙)", "Prévoir la caution et le premier loyer + une réserve d'urgence", "Retirer un peu de dollars pour l'arrivée (MetroCard/OMNY, taxi)", "Envoyer 2 messages de prise de contact", "Faire 1 relance", "Repérer 1 événement et l'ajouter à l'agenda", "10 min de veille sur les annonces de logement"];   // anciens titres français (pour les traduire)
 function prepDaysLeft() { return daysBetween(today(), S.settings.start); }
 /* jours de fête : pas de tâche (0) ou une seule (1) ; période où l'on ne joint personne */
 const PREP_CAP = {"12-24": 0, "12-25": 0, "12-26": 1, "12-31": 0, "01-01": 0, "01-02": 1};
@@ -97,7 +98,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "3";
+  const v = "4";
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
   PREP_PLAN.forEach(([cat, j, dl, title, url, nh], i) => {
@@ -105,10 +106,13 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     const dep = PREP_DEPS[i], after = dep ? "plan-" + dep[0] : "", gap = dep ? dep[1] : 0;
     if (!ex) { S.prep.push({id, cat, j, dl, nh: !!nh, after, gap, title, url: url || "", updated: 1}); changed = true; }
     else if (!ex.deleted && !ex.due) { Object.assign(ex, {cat, j, dl, nh: !!nh, after, gap, title, url: url || ""}); changed = true; }
+    else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
   });
   PREP_HABITS.forEach(([cat, title], i) => {
     const id = "habit-" + i;
-    if (!S.prep.some(x => x.id === id)) { S.prep.push({id, cat, title, habit: true, updated: 1}); changed = true; }
+    const ex = S.prep.find(x => x.id === id);
+    if (!ex) { S.prep.push({id, cat, title, habit: true, updated: 1}); changed = true; }
+    else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }
   });
   localStorage.setItem(KEY + ":prepSeed", v);
   if (changed) persist();
@@ -146,16 +150,16 @@ function renderPrep() {
   const next = live(S.events).filter(e => e.date > t).sort((a, c) => (a.date + (a.time || "")).localeCompare(c.date + (c.time || "")))[0];
 
   $("#prep-head").innerHTML = `
-    <div class="card stat"><div class="k">À faire aujourd'hui</div><div class="ring-wrap">${ring(nAllX ? nDone / nAllX : 0, nDone === nAllX && nAllX ? "var(--lime)" : "var(--mag)")}
-      <div><div class="big num">${nDone}/${nAllX}</div><div class="sub">${nDone === nAllX && nAllX ? "Journée bouclée 🔥" : relance.length ? `dont ${relance.length} relance${relance.length > 1 ? "s" : ""}` : "fais-les avant ce soir"}</div></div></div></div>
-    <div class="card stat"><div class="k">${left > 0 ? "Départ" : "Séjour"}</div><div class="big num">${left > 0 ? "J-" + left : left === 0 ? "Jour J" : "J+" + (-left)}</div>
-      <div class="sub">${fmtLong(S.settings.start)}<br>${feas.ok ? `<b style="color:var(--green)">✓ timeline tenable</b>` : `<b style="color:var(--orange)">⚠ ${feas.late.length} tâche${feas.late.length > 1 ? "s" : ""} hors délai</b>${feas.sug ? ` · plus confortable : ${fmtDay(feas.sug)}` : ""}`}</div></div>
-    <div class="card stat" style="cursor:pointer" onclick="go('budget')"><div class="k">${onTrip ? "Budget aujourd'hui" : "Budget par jour"}</div>
-      ${onTrip ? `<div class="big num" style="color:${b.spent > b.avail ? "var(--red)" : "var(--green)"}">${trip(Math.max(0, b.avail - b.spent))}</div><div class="sub">encore dispo · ${trip(b.spent)} dépensés sur ${trip(b.avail)}</div>`
-        : `<div class="big num">${trip(b.avail)}</div><div class="sub">sur place, logement compris · total ${trip(+S.settings.total || 0)}</div>`}</div>
-    <div class="card stat" ${next ? `style="cursor:pointer" onclick="eventSheet('${next.id}')"` : ""}><div class="k">Prochain événement</div>
+    <div class="card stat"><div class="k">To do today</div><div class="ring-wrap">${ring(nAllX ? nDone / nAllX : 0, nDone === nAllX && nAllX ? "var(--lime)" : "var(--mag)")}
+      <div><div class="big num">${nDone}/${nAllX}</div><div class="sub">${nDone === nAllX && nAllX ? "Day done 🔥" : relance.length ? `incl. ${relance.length} follow-up${relance.length > 1 ? "s" : ""}` : "get them done tonight"}</div></div></div></div>
+    <div class="card stat"><div class="k">${left > 0 ? "Departure" : "Trip"}</div><div class="big num">${left > 0 ? "D-" + left : left === 0 ? "D-Day" : "Day " + (1 - left)}</div>
+      <div class="sub">${fmtLong(S.settings.start)}<br>${feas.ok ? `<b style="color:var(--green)">✓ timeline works</b>` : `<b style="color:var(--orange)">⚠ ${feas.late.length} task${feas.late.length > 1 ? "s" : ""} past deadline</b>${feas.sug ? ` · more comfortable: ${fmtDay(feas.sug)}` : ""}`}</div></div>
+    <div class="card stat" style="cursor:pointer" onclick="go('budget')"><div class="k">${onTrip ? "Budget today" : "Budget per day"}</div>
+      ${onTrip ? `<div class="big num" style="color:${b.spent > b.avail ? "var(--red)" : "var(--green)"}">${trip(Math.max(0, b.avail - b.spent))}</div><div class="sub">left · ${trip(b.spent)} spent of ${trip(b.avail)}</div>`
+        : `<div class="big num">${trip(b.avail)}</div><div class="sub">in NYC, rent included · total ${trip(+S.settings.total || 0)}</div>`}</div>
+    <div class="card stat" ${next ? `style="cursor:pointer" onclick="eventSheet('${next.id}')"` : ""}><div class="k">Next event</div>
       ${next ? `<div class="big" style="font-size:19px;line-height:1.15">${esc(next.title)}</div><div class="sub">${esc(fmtLong(next.date))}${next.time ? " · " + next.time : ""}</div><div class="meta" style="margin-top:6px">${regBtn(next)}</div>`
-        : `<div class="sub">Rien de prévu. <a href="#" onclick="go('cal');return false">Ajouter →</a></div>`}</div>`;
+        : `<div class="sub">Nothing planned. <a href="#" onclick="go('cal');return false">Add →</a></div>`}</div>`;
 
   const row = x => {
     const c = PREP_CATS[x.cat] || PREP_CATS.admin, done = isDone(x), due = !x.habit && prepDue(x);
@@ -163,47 +167,47 @@ function renderPrep() {
     return `<div class="ptask ${done ? "done" : ""}" style="--cc:${c.c}">
       <button class="check ${done ? "on" : ""}" onclick="togglePrep('${x.id}')">${done ? "✓" : ""}</button>
       <div class="grow" onclick="prepSheet('${x.id}')"><div class="pt">${esc(x.title)}</div>
-        <div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ chaque jour</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "en retard · " : "hors délai · ") : ""}${fmtDay(due)}</span>`}
-        ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">lien ↗</a>` : ""}</div></div></div>`;
+        <div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ every day</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "overdue · " : "past deadline · ") : ""}${fmtDay(due)}</span>`}
+        ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">link ↗</a>` : ""}</div></div></div>`;
   };
   const relRow = p => `<div class="ptask" style="--cc:#FA114F">
-      <button class="check" title="C'est fait" onclick="relDone('${p.id}')"></button>
-      <div class="grow" onclick="personSheet('${p.id}')"><div class="pt">${p.status === "todo" ? "Contacter" : p.status === "meet" ? "RDV avec" : "Relancer"} ${esc(p.name)}</div>
-        <div class="meta"><span class="tag ${p.due < t ? "late" : ""}">⏰ ${p.due < t ? "depuis " : ""}${fmtDay(p.due)}</span>${p.ask ? `<span class="tag">${esc(p.ask.slice(0, 48))}${p.ask.length > 48 ? "…" : ""}</span>` : ""}
+      <button class="check" title="Done" onclick="relDone('${p.id}')"></button>
+      <div class="grow" onclick="personSheet('${p.id}')"><div class="pt">${p.status === "todo" ? "Reach out to" : p.status === "meet" ? "Meet" : "Follow up with"} ${esc(p.name)}</div>
+        <div class="meta"><span class="tag ${p.due < t ? "late" : ""}">⏰ ${p.due < t ? "since " : ""}${fmtDay(p.due)}</span>${p.ask ? `<span class="tag">${esc(p.ask.slice(0, 48))}${p.ask.length > 48 ? "…" : ""}</span>` : ""}
         <button class="tag" onclick="event.stopPropagation();copyApproach('${p.id}')">📋 Message</button></div></div></div>`;
   const evRow = e => `<div class="ptask ${e.registered ? "" : evClass(e)}" style="--cc:${e.registered ? "#3DFF8A" : "#FFE600"}">
       <div class="badge" style="width:30px;text-align:center">${e.registered ? "✅" : "📅"}</div>
       <div class="grow" onclick="eventSheet('${e.id}')"><div class="pt">${esc(e.title)}</div>
-        <div class="meta">${e.time ? `<span class="tag">${e.time}</span>` : ""}${regBtn(e)}${e.lat != null ? `<button class="tag" onclick="event.stopPropagation();go('map');setTimeout(()=>focusPin('${e.id}'),300)">📍 Carte</button>` : ""}
-        <button class="tag" onclick="event.stopPropagation();metSomeone('${e.id}')">👋 Rencontré${metPeople(e).length ? " · " + metPeople(e).length : ""}</button></div></div></div>`;
+        <div class="meta">${e.time ? `<span class="tag">${e.time}</span>` : ""}${regBtn(e)}${e.lat != null ? `<button class="tag" onclick="event.stopPropagation();go('map');setTimeout(()=>focusPin('${e.id}'),300)">📍 Map</button>` : ""}
+        <button class="tag" onclick="event.stopPropagation();metSomeone('${e.id}')">👋 Met${metPeople(e).length ? " · " + metPeople(e).length : ""}</button></div></div></div>`;
   $("#prep-today").innerHTML = (evNow.map(evRow).join("") + relance.map(relRow).join("") + todayList.map(row).join(""))
-    || `<div class="empty">Rien pour aujourd'hui. Profites-en.</div>`;
+    || `<div class="empty">Nothing for today. Enjoy.</div>`;
   // bientôt : 7 prochains jours (événements + relances prévues)
   const soon = [...live(S.events).filter(e => e.date > t && e.date <= addDays(t, 7)).map(e => ({d: e.date, h: `<div class="item" style="--cc:${e.registered ? "#3DFF8A" : "#FFE600"}" onclick="eventSheet('${e.id}')"><div class="badge">${e.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${esc(fmtDay(e.date))}${e.time ? " · " + e.time : ""}</div><div class="meta">${regBtn(e)}</div></div></div>`})),
-    ...live(S.people).filter(p => p.due > t && p.due <= addDays(t, 7) && p.status !== "done").map(p => ({d: p.due, h: `<div class="item" style="--cc:#FA114F" onclick="personSheet('${p.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Relancer ${esc(p.name)}</div><div class="s">${esc(fmtDay(p.due))}</div></div></div>`}))]
+    ...live(S.people).filter(p => p.due > t && p.due <= addDays(t, 7) && p.status !== "done").map(p => ({d: p.due, h: `<div class="item" style="--cc:#FA114F" onclick="personSheet('${p.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Follow up with ${esc(p.name)}</div><div class="s">${esc(fmtDay(p.due))}</div></div></div>`}))]
     .sort((a, c) => a.d.localeCompare(c.d));
-  $("#prep-soon").innerHTML = soon.length ? soon.map(x => x.h).join("") : `<div class="empty" style="padding:12px">Rien dans les 7 prochains jours.</div>`;
+  $("#prep-soon").innerHTML = soon.length ? soon.map(x => x.h).join("") : `<div class="empty" style="padding:12px">Nothing in the next 7 days.</div>`;
   // le plan de prépa : seulement tant qu'il reste des tâches
   const nLeft = tasks.length - allDone;
   $("#prep-plan").style.display = nLeft ? "" : "none";
-  $("#prep-plan-h").innerHTML = `Le plan jusqu'au départ <span class="right faint" style="font-size:13px">${allDone}/${tasks.length} · ${Math.round(allDone / Math.max(1, tasks.length) * 100)} %</span>`;
+  $("#prep-plan-h").innerHTML = `Plan until departure <span class="right faint" style="font-size:13px">${allDone}/${tasks.length} · ${Math.round(allDone / Math.max(1, tasks.length) * 100)} %</span>`;
 
-  const cats = [["all", "Tout"], ...Object.entries(PREP_CATS).map(([k, v]) => [k, v.e + " " + v.n])];
+  const cats = [["all", "All"], ...Object.entries(PREP_CATS).map(([k, v]) => [k, v.e + " " + v.n])];
   $("#prep-filter").innerHTML = cats.map(([k, n]) => `<button class="${prepFilter === k ? "on" : ""}" onclick="prepFilter='${k}';localStorage.setItem(KEY+':prepf','${k}');renderPrep()">${n}</button>`).join("");
   const upcoming = tasks.filter(x => !x.done && prepDue(x) > t && (prepFilter === "all" || x.cat === prepFilter)).sort((a, b) => prepDue(a).localeCompare(prepDue(b)));
   const done = tasks.filter(x => x.done && (prepFilter === "all" || x.cat === prepFilter));
   let h = "", last = "";
   upcoming.forEach(x => {
-    const d = prepDue(x), wk = daysBetween(t, d) <= 7 ? "Cette semaine" : daysBetween(t, d) <= 14 ? "La semaine prochaine" : "Plus tard";
+    const d = prepDue(x), wk = daysBetween(t, d) <= 7 ? "This week" : daysBetween(t, d) <= 14 ? "Next week" : "Later";
     if (wk !== last) { h += `<div class="agenda-day">${wk}</div>`; last = wk; }
     h += row(x);
   });
-  if (done.length) h += `<div class="agenda-day">Fait · ${done.length}</div>` + done.map(row).join("");
-  $("#prep-list").innerHTML = h || `<div class="empty">Tout est fait dans cette catégorie.</div>`;
+  if (done.length) h += `<div class="agenda-day">Done · ${done.length}</div>` + done.map(row).join("");
+  $("#prep-list").innerHTML = h || `<div class="empty">All done in this category.</div>`;
 }
 function relDone(id) {   // relance / prise de contact faite : on attend sa réponse (RDV passé → terminé)
   const p = S.people.find(x => x.id === id); if (!p) return;
-  upsert("people", {...p, status: p.status === "meet" ? "done" : "sent", due: ""}); toast("Coché ✓");
+  upsert("people", {...p, status: p.status === "meet" ? "done" : "sent", due: ""}); toast("Done ✓");
 }
 function togglePrep(id) {
   const x = S.prep.find(p => p.id === id); if (!x) return;
@@ -213,21 +217,21 @@ function togglePrep(id) {
     upsert("prep", {...x, doneDays: [...days].filter(d => d >= addDays(t, -120))});
   } else upsert("prep", {...x, done: !x.done, doneOn: !x.done ? today() : ""});
   const r = S.prep.find(p => p.id === id);
-  if (isDone(r)) toast(["Bien joué !", "Coché ✓", "Une de moins !", "Ça avance 🔥"][Math.floor(Math.random() * 4)]);
+  if (isDone(r)) toast(["Nice!", "Done ✓", "One less!", "Making progress 🔥"][Math.floor(Math.random() * 4)]);
 }
 function prepSheet(id) {
   const ex = id && S.prep.find(p => p.id === id);
   const o = ex ? {...ex} : {id: uid(), cat: prepFilter !== "all" ? prepFilter : "reseau", due: today()};
-  openSheet(`<h3>${ex ? "Modifier l'objectif" : "Nouvel objectif"}</h3>
-    <label>Objectif</label><input id="f-title" value="${esc(o.title)}" placeholder="ex. appeler la banque, écrire à Sarah…">
-    <label>Catégorie</label><div class="kind-pick" style="grid-template-columns:repeat(3,1fr)" id="f-cat">${Object.entries(PREP_CATS).map(([k, v]) =>
+  openSheet(`<h3>${ex ? "Edit task" : "New task"}</h3>
+    <label>Task</label><input id="f-title" value="${esc(o.title)}" placeholder="e.g. call the bank, email Sarah…">
+    <label>Category</label><div class="kind-pick" style="grid-template-columns:repeat(3,1fr)" id="f-cat">${Object.entries(PREP_CATS).map(([k, v]) =>
       `<button type="button" data-k="${k}" style="--cc:${v.c}" class="${o.cat === k ? "on" : ""}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${v.e} ${v.n}</button>`).join("")}</div>
-    <div class="row2"><div><label>Quand</label><select id="f-habit"><option value="0" ${!o.habit ? "selected" : ""}>Une fois</option><option value="1" ${o.habit ? "selected" : ""}>Chaque jour</option></select></div>
-      <div><label>Pour le</label><input id="f-due" type="date" value="${esc(o.habit ? "" : prepDue(o))}"></div></div>
-    <label>Lien</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
+    <div class="row2"><div><label>When</label><select id="f-habit"><option value="0" ${!o.habit ? "selected" : ""}>Once</option><option value="1" ${o.habit ? "selected" : ""}>Every day</option></select></div>
+      <div><label>Due</label><input id="f-due" type="date" value="${esc(o.habit ? "" : prepDue(o))}"></div></div>
+    <label>Link</label><input id="f-url" value="${esc(o.url)}" placeholder="https://…">
     <label>Notes</label><textarea id="f-note">${esc(o.note)}</textarea>
-    <div class="foot">${ex ? `<button class="btn danger left" onclick="remove('prep','${o.id}');closeSheet()">Supprimer</button>` : ""}
-      <button class="btn" onclick="closeSheet()">Annuler</button><button class="btn primary" onclick="savePrep()">Enregistrer</button></div>`);
+    <div class="foot">${ex ? `<button class="btn danger left" onclick="remove('prep','${o.id}');closeSheet()">Delete</button>` : ""}
+      <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="savePrep()">Save</button></div>`);
   prepSheet.cur = o;
   if (!ex) setTimeout(() => $("#f-title").focus(), 50);
 }
@@ -237,6 +241,6 @@ function savePrep() {
   const habit = val("f-habit") === "1";
   Object.assign(o, {title, cat: $("#f-cat .on")?.dataset.k || o.cat, habit, url: val("f-url"), note: val("f-note")});
   if (!habit) { const d = val("f-due"); if (d && d !== prepDue({...o, due: ""})) o.due = d; }
-  upsert("prep", o); closeSheet(); toast("Enregistré");
+  upsert("prep", o); closeSheet(); toast("Saved");
 }
 if (tab === "prep") render();
