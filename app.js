@@ -1099,6 +1099,16 @@ if (!localStorage.getItem(KEY + ":tripWFF")) {
     S.settings = {...S.settings, start: "2027-02-10", end: "2027-03-01", updated: NOW()}; persist();
   }
 }
+/* les deux projections suggérées d'avant l'arrivée (30 janv., 6 fév.) : retirées une fois, sauf si on s'y est inscrit */
+if (!localStorage.getItem(KEY + ":dropEarly")) {
+  localStorage.setItem(KEY + ":dropEarly", "1");
+  let drop = false;
+  ["sugg-bpl-litfilm", "sugg-alliance-anim"].forEach(id => {
+    const e = S.events.find(x => x.id === id);
+    if (e && !e.deleted && !e.registered && e.date < S.settings.start) { Object.keys(e).forEach(k => { if (k !== "id") delete e[k]; }); e.deleted = true; e.updated = NOW(); drop = true; }
+  });
+  if (drop) persist();
+}
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
