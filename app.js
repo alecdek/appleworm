@@ -1092,6 +1092,13 @@ if (!localStorage.getItem(KEY + ":planJ1")) {
   localStorage.setItem(KEY + ":planJ1", "1");
   if (S.settings.end === "2027-03-25") { S.settings = {...S.settings, end: "2027-02-14", updated: NOW()}; persist(); }
 }
+/* voyage décalé pour inclure le Winter Film Festival (24-28 fév.) : 10 fév. → 1er mars 2027 (une fois, si les dates n'ont pas été changées à la main) */
+if (!localStorage.getItem(KEY + ":tripWFF")) {
+  localStorage.setItem(KEY + ":tripWFF", "1");
+  if (S.settings.start === "2027-01-24" && ["2027-02-14", "2027-03-25", "2027-04-23"].includes(S.settings.end)) {
+    S.settings = {...S.settings, start: "2027-02-10", end: "2027-03-01", updated: NOW()}; persist();
+  }
+}
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {

@@ -58,13 +58,13 @@ const PREP_PLAN = [
   // plan ESTA → J-1 (NYC_Film_ESTA_to_J1_Action_Plan_2027) ; les dernières ont une date fixe (après le voyage)
   ["j1", 60, 30, "Get your attestation de réussite: exact graduation date = J-1 start cutoff (Sept 2027)"],
   ["j1", 40, 10, "Bank statements ready for the sponsor (proof of ~$1,500–2,000 / month)"],
-  ["j1", 0, 0, "Thank-you + J-1 next steps to everyone you met within 48 h (📋 Follow-up)", "", 0, "2027-02-16"],
-  ["j1", 0, 0, "Pick your sponsor (Parenthèse / CIEE France) and open the J-1 Intern file", "", 0, "2027-02-20"],
-  ["j1", 0, 0, "Send the sponsor: internship offer, resume, attestation, bank statements", "", 0, "2027-03-10"],
-  ["j1", 0, 0, "Host company signs the DS-7002 training plan (+ site visit if < 25 staff)", "", 0, "2027-03-25"],
-  ["j1", 0, 0, "DS-2019 received → DS-160, SEVIS fee, $185 visa fee, book the embassy slot", "", 0, "2027-04-15"],
-  ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-04-30"],
-  ["j1", 0, 0, "Fly to NYC on the J-1 (max 30 days before start, well before the Sept 2027 cutoff)", "", 0, "2027-05-25"],
+  ["j1", 0, 0, "Thank-you + J-1 next steps to everyone you met within 48 h (📋 Follow-up)", "", 0, "2027-03-03"],
+  ["j1", 0, 0, "Pick your sponsor (Parenthèse / CIEE France) and open the J-1 Intern file", "", 0, "2027-03-06"],
+  ["j1", 0, 0, "Send the sponsor: internship offer, resume, attestation, bank statements", "", 0, "2027-03-20"],
+  ["j1", 0, 0, "Host company signs the DS-7002 training plan (+ site visit if < 25 staff)", "", 0, "2027-04-05"],
+  ["j1", 0, 0, "DS-2019 received → DS-160, SEVIS fee, $185 visa fee, book the embassy slot", "", 0, "2027-04-26"],
+  ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-05-11"],
+  ["j1", 0, 0, "Fly to NYC on the J-1 (max 30 days before start, well before the Sept 2027 cutoff)", "", 0, "2027-06-01"],
 ];
 const PREP_HABITS = [
   ["reseau", "Send 2 outreach messages"],
@@ -108,7 +108,8 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "6";
+  const v = "7";
+  const MOVED = {"2027-02-16": "2027-03-03", "2027-02-20": "2027-03-06", "2027-03-10": "2027-03-20", "2027-03-25": "2027-04-05", "2027-04-15": "2027-04-26", "2027-04-30": "2027-05-11", "2027-05-25": "2027-06-01"};   // voyage décalé (WFF 2027)
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
   PREP_PLAN.forEach(([cat, j, dl, title, url, nh, fixed], i) => {
@@ -117,6 +118,7 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     if (!ex) { S.prep.push({id, cat, j, dl, nh: !!nh, after, gap, title, url: url || "", ...(fixed ? {due: fixed} : {}), updated: 1}); changed = true; }
     else if (!ex.deleted && !ex.due) { Object.assign(ex, {cat, j, dl, nh: !!nh, after, gap, title, url: url || ""}); changed = true; }
     else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
+    if (ex && fixed && !ex.done && MOVED[ex.due] === fixed) { ex.due = fixed; ex.updated = NOW(); changed = true; }   // étape J-1 encore à l'ancienne date prévue
   });
   PREP_HABITS.forEach(([cat, title], i) => {
     const id = "habit-" + i;
