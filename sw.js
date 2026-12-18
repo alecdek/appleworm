@@ -1,6 +1,6 @@
 /* Hors ligne : appli + carte de New York entière (carte/nyc.pmtiles) gardées sur l'appareil. */
-const V = "appleworm-21", MAP = "appleworm-carte-1";
-const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png",
+const V = "appleworm-22", MAP = "appleworm-carte-1";
+const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png", "icons/cat1.png", "icons/cat2.png",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js"];
 const FONTS = ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"].flatMap(f => ["0-255", "256-511", "8192-8447"].map(r => `carte/fonts/${f}/${r}.pbf`));
 self.addEventListener("install", e => {

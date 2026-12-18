@@ -230,7 +230,7 @@ function togglePrep(id) {
     upsert("prep", {...x, doneDays: [...days].filter(d => d >= addDays(t, -120))});
   } else upsert("prep", {...x, done: !x.done, doneOn: !x.done ? today() : ""});
   const r = S.prep.find(p => p.id === id);
-  if (isDone(r)) toast(["Nice!", "Done ✓", "One less!", "Making progress 🔥"][Math.floor(Math.random() * 4)]);
+  if (isDone(r)) congrats();
 }
 function prepSheet(id) {
   const ex = id && S.prep.find(p => p.id === id);
@@ -325,3 +325,50 @@ function sprintBeep(n, f) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && sprintGet()) showSprint(); });
 setTimeout(() => { if (sprintGet()) showSprint(); }, 300);   // chrono en cours avant la fermeture de l'appli
+
+/* ------------------------------------------------------------------ congra-TOUF-lations
+   Chaque tâche cochée : la tête du chat (une des deux photos, au hasard) surgit dans un feu d'artifice. */
+var congratsRaf = 0, congratsEnd = 0;
+function congrats() {
+  let o = $("#congrats");
+  if (!o) {
+    o = document.createElement("div"); o.id = "congrats";
+    o.innerHTML = `<canvas></canvas><div class="cg-pop"><img alt=""><div class="cg-txt">CONGRA-<b>TOUF</b>-LATIONS</div></div>`;
+    o.onclick = () => { congratsEnd = 0; };
+    document.body.appendChild(o);
+  }
+  const img = o.querySelector("img"); img.src = `icons/cat${1 + Math.floor(Math.random() * 2)}.png`;
+  o.classList.remove("on"); void o.offsetWidth; o.classList.add("on");
+  const cv = o.querySelector("canvas"), dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const cols = ["#FFE14D", "#3DF2FF", "#FF5AA8", "#7CFF6B", "#FF8A3D", "#B48CFF", "#fff"];
+  const parts = [], rockets = [];
+  const burst = (x, y) => {
+    const c = cols[Math.floor(Math.random() * cols.length)], n = 46 + Math.floor(Math.random() * 20);
+    for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n + Math.random() * .2, v = 2.2 + Math.random() * 3.6;
+      parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: Math.random() < .2 ? "#fff" : c}); }
+  };
+  const launch = () => rockets.push({x: W * (.15 + Math.random() * .7), y: H, vy: -(H * .011 + Math.random() * 4), ty: H * (.12 + Math.random() * .38)});
+  for (let i = 0; i < 3; i++) burst(W * (.2 + .3 * i), H * (.22 + Math.random() * .2));
+  let t0 = performance.now(), last = t0, nextL = t0 + 150;
+  congratsEnd = t0 + 2900;
+  cancelAnimationFrame(congratsRaf);
+  const step = now => {
+    const dt = Math.min((now - last) / 16.7, 3); last = now;
+    if (now < congratsEnd - 900 && now > nextL) { launch(); nextL = now + 220 + Math.random() * 260; }
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+    for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.y += r.vy * dt;
+      g.fillStyle = "#fff"; g.fillRect(r.x - 1.5, r.y, 3, 10);
+      if (r.y <= r.ty) { burst(r.x, r.y); rockets.splice(i, 1); } }
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i];
+      p.vx *= .985; p.vy = p.vy * .985 + .06 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= .014 * dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      g.globalAlpha = p.life; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 2.4 * p.life + .6, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    if (now < congratsEnd || parts.length && now < congratsEnd + 600) congratsRaf = requestAnimationFrame(step);
+    else { o.classList.remove("on"); g.clearRect(0, 0, W, H); }
+  };
+  congratsRaf = requestAnimationFrame(step);
+  navigator.vibrate?.(40);
+}
