@@ -1075,4 +1075,10 @@ tickCountdown();
 Sync.init();
 refreshRate();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
-navigator.storage?.persist?.().catch(() => {});   // demande à garder la carte hors-ligne (iPhone)
+navigator.storage?.persist?.().catch(() => {});
+// écran de chargement : on le retire dès que l'appli est dessinée (et les polices prêtes, 1,5 s max)
+(function () {
+  const sp = document.getElementById("splash"); if (!sp) return;
+  const bye = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 400); };
+  Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(() => setTimeout(bye, 250));
+})();   // demande à garder la carte hors-ligne (iPhone)

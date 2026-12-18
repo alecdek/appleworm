@@ -1,6 +1,6 @@
 /* Hors ligne : appli + carte de New York entière (carte/nyc.pmtiles) gardées sur l'appareil. */
-const V = "appleworm-13", MAP = "appleworm-carte-1";
-const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png",
+const V = "appleworm-14", MAP = "appleworm-carte-1";
+const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js"];
 const FONTS = ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"].flatMap(f => ["0-255", "256-511", "8192-8447"].map(r => `carte/fonts/${f}/${r}.pbf`));
 self.addEventListener("install", e => {
@@ -22,6 +22,9 @@ self.addEventListener("fetch", e => {
     return;
   }
   // appli : réseau d'abord (mises à jour), cache si hors ligne
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cl = r.clone(); caches.open(V).then(c => c.put(e.request, cl)); } return r; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
+  // (réseau lent : au bout de 1,5 s on ouvre la version gardée, la nouvelle sera là au prochain lancement)
+  const net = fetch(e.request).then(r => { if (r.ok) { const cl = r.clone(); caches.open(V).then(c => c.put(e.request, cl)); } return r; });
+  const cached = () => caches.match(e.request).then(r => r || caches.match("index.html"));
+  e.respondWith(Promise.race([net.catch(cached), new Promise(ok => setTimeout(ok, 1500)).then(() => caches.match(e.request).then(r => r || net))])
+    .catch(cached));
 });

@@ -515,3 +515,51 @@ input,textarea,select{text-shadow:none}
 .ev.sp{z-index:2}
 .cal .day:nth-child(7n) .ev.spR{margin-right:0;border-right:1.5px solid #000}
 .cal .day:nth-child(7n+1) .ev.spL{margin-left:0;padding-left:6px;border-left:4px solid #000}
+
+/* =====================================================================================
+   TÉLÉPHONE : en-tête sur deux lignes, rien ne dépasse à droite, tout un peu plus gros,
+   et pas d'effets CRT (ils floutaient le haut de l'écran sur iPhone).
+   ===================================================================================== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{max-width:100%;overflow-x:clip}
+.statusbar{display:none}
+@media (max-width:820px){
+  body{font-size:15.5px;overscroll-behavior-y:none}
+  .wrap{width:100%;max-width:100%;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-top:calc(10px + var(--safe-t))}
+  .wrap>*{min-width:0;max-width:100%}
+  .view,.card,.side,.map-layout,.cal-layout,.people-layout,.budget-cols,.budget-grid{min-width:0;max-width:100%}
+  .card{width:100%}
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand sync gear" "cd cd cd";gap:12px 10px;align-items:center;margin-bottom:16px}
+  .top .spacer,.top .nav{display:none}
+  .brand{grid-area:brand;min-width:0}
+  .brand img{width:44px;height:44px}
+  .brand h1{font-size:32px;white-space:nowrap}
+  .top .pill.sync{grid-area:sync;padding:9px 12px}
+  .top .icon-btn{grid-area:gear;width:42px;height:42px;font-size:20px}
+  .countdown{grid-area:cd;margin:0 6px;width:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:8px 14px;transform:skew(-6deg)}
+  .countdown>*{transform:skew(6deg)}
+  .countdown .cd-l{font-size:17px;white-space:nowrap}
+  .countdown b{font-size:28px}
+  .countdown small{font-size:15px;margin-right:5px}
+  .countdown .cd-s{display:inline}
+  .card h2,.col h3,.stat .k,.agenda-day,.day-total,.cal .dow{font-size:20px}
+  .item,.ptask .pt{font-size:15.5px}
+  .bottom-nav button{font-size:14px}
+  .bottom-nav button .ic{font-size:23px}
+  /* bande opaque derrière l'heure et la batterie : le contenu qui défile n'y passe plus */
+  .statusbar{display:block;position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:#070818;z-index:3500;pointer-events:none}
+}
+@media (pointer:coarse){
+  body{text-shadow:none}
+  .wrap{animation:none}
+  #crt{animation:none;background:none;box-shadow:none}
+  #crt::before,#crt .roll{display:none}
+  body::after{display:none}
+}
+@media (max-width:820px){
+  .cal-head{flex-wrap:wrap;row-gap:10px}
+  .cal-head h2{white-space:nowrap;font-size:26px;flex:1 1 auto;min-width:0}
+  .cal-head .spacer{display:block;flex-basis:100%;height:0}
+  .cal-head .btn.sm{flex:1;justify-content:center}
+  .cal-head .btn{padding:7px 11px}
+}
