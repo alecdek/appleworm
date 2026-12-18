@@ -630,8 +630,12 @@ let calMonth = today().slice(0, 7), calSel = null;
 function calMove(n) { const d = parseD(calMonth + "-01"); d.setMonth(d.getMonth() + n); calMonth = ymd(d).slice(0, 7); renderCal(); }
 function calToday() { calMonth = today().slice(0, 7); calSel = null; renderCal(); }
 function dayItems(d) {
-  const ev = live(S.events).filter(e => e.date <= d && d <= evLast(e)).sort((a, b) => (a.time || "").localeCompare(b.time || ""))
-    .map(e => ({t: "ev", o: e, c: e.registered ? "#3DFF8A" : KINDS.event.c, cls: evClass(e), label: (e.time && d === e.date ? e.time + " " : "") + e.title}));
+  // plusieurs jours d'abord (même ordre chaque jour → les barres restent alignées), puis par heure
+  const multi = e => evLast(e) > e.date;
+  const ev = live(S.events).filter(e => e.date <= d && d <= evLast(e))
+    .sort((a, b) => (multi(b) - multi(a)) || (multi(a) ? (a.date + a.id).localeCompare(b.date + b.id) : (a.time || "").localeCompare(b.time || "")))
+    .map(e => ({t: "ev", o: e, c: e.registered ? "#3DFF8A" : KINDS.event.c, label: (e.time && d === e.date ? e.time + " " : "") + e.title,
+      cls: evClass(e) + (multi(e) ? " sp" + (d > e.date ? " spL" : "") + (d < evLast(e) ? " spR" : "") : ""), si: multi(e) ? daysBetween(e.date, d) : 0}));
   const rel = live(S.people).filter(p => p.due === d && p.status !== "done").map(p => ({t: "p", o: p, c: "#FA114F", label: "⏰ " + p.name}));
   return [...ev, ...rel];
 }
@@ -646,7 +650,7 @@ function renderCal() {
     const it = dayItems(d);
     h += `<div class="day ${d.slice(0, 7) !== calMonth ? "out" : ""} ${d >= s.start && d <= s.end ? "trip" : ""} ${d === t ? "today" : ""} ${d === calSel ? "sel" : ""}"
       onclick="calPick('${d}')" ondblclick="eventSheet(null,'${d}')"><div class="n">${+d.slice(8)}</div>
-      ${it.slice(0, 3).map(x => `<div class="ev ${x.cls || ""}" style="--cc:${x.c}">${esc(x.label)}</div>`).join("")}${it.length > 3 ? `<div class="more">+${it.length - 3}</div>` : ""}</div>`;
+      ${it.slice(0, 3).map(x => `<div class="ev ${x.cls || ""}" style="--cc:${x.c};--i:${x.si || 0}">${x.cls && x.cls.includes("spL") && i % 7 ? "&nbsp;" : esc(x.label)}</div>`).join("")}${it.length > 3 ? `<div class="more">+${it.length - 3}</div>` : ""}</div>`;
   }
   $("#cal").innerHTML = h;
   renderAgenda();
