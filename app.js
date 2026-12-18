@@ -488,7 +488,7 @@ function renderPeople() {
         <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Change status">${st.n}</button></div>
       ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>I want to ask</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>I can offer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
       ${ch ? `<div class="links">${ch}</div>` : ""}
-      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="Copy my outreach message">📋 Message</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
+      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="${isFollowUp(p) ? "Copy the follow-up message" : "Copy my outreach message"}">📋 ${isFollowUp(p) ? "Follow-up" : "Message"}</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
   }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Nobody here." : "Your list is empty.<br>Add the people you want to reach, what you want to ask them and what you can offer."}</div>`;
 }
 function linkTags(p) {
@@ -511,6 +511,7 @@ function personSheet(id, init) {
       <div><label>Job / role</label><input id="f-role" value="${esc(o.role)}" placeholder="producer, 1st AD…"></div></div>
     <div class="row2"><div><label>Company</label><input id="f-company" value="${esc(o.company)}" placeholder="production company, festival…"></div>
       <div><label>Introduced by</label><input id="f-via" value="${esc(o.via)}" placeholder="who gave you the contact"></div></div>
+    <label>Their work I admire <span class="faint" style="font-size:12px;letter-spacing:0">(goes in the message)</span></label><input id="f-work" value="${esc(o.work || "")}" placeholder="a recent project or commercial + one specific detail">
     <label>I want to ask</label><textarea id="f-ask" placeholder="a spot on the crew of…, a coffee to talk about…">${esc(o.ask)}</textarea>
     <label>I can offer</label><textarea id="f-offer" placeholder="my short film, a hand on set, French translation…">${esc(o.offer)}</textarea>
     <div class="link-fields">${LINKS.map(l => `<div><label><span class="lk-ic lk-${l.id}">${l.ic}</span>${l.n}</label>
@@ -524,7 +525,8 @@ function personSheet(id, init) {
     <label>Notes</label><textarea id="f-note" placeholder="what you talked about, their projects…">${esc(o.note)}</textarea>
     ${met ? `<div class="faint" style="font-size:12px;margin-top:6px">Met at <a href="#" onclick="eventSheet('${met.id}');return false">${esc(met.title)}</a> · ${fmtDay(met.date)}</div>` : ""}
     <div class="foot">${ex ? `<button class="btn danger left" onclick="if(confirm('Remove ${esc(o.name)} from the list?')){remove('people','${o.id}');closeSheet()}">Delete</button>` : ""}
-      <button class="btn" onclick="copyApproach()" title="Copy your outreach message with their first name">📋 Message</button>
+      <button class="btn" onclick="copyApproach(null,false)" title="Copy the coffee-chat message with their details">📋 Message</button>
+      <button class="btn" onclick="copyApproach(null,true)" title="Copy the post-coffee follow-up (J-1 next steps)">📋 Follow-up</button>
       <button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="savePerson('${o.id}')">Save</button></div>`);
   personSheet.cur = o;
   if (!ex) setTimeout(() => $("#f-name").focus(), 50);
@@ -532,31 +534,47 @@ function personSheet(id, init) {
 /* ---- message d'approche prêt à copier (modèle dans ⚙ Réglages) */
 const DEFAULT_MSG = `Hi {first},
 
-I'm {me}, a French filmmaker in New York from {arrival} to {return}.
+I'm a recent Master's graduate in Communications & Media from Paris, and I'll be in New York from {arrival} to {return} meeting with indie producers and production teams.
 {via} suggested I get in touch.
-I'd love to ask you about {ask}.
-In return, I can offer {offer}.
+I really admired {company}'s work on {work}.
 
-Would you have 20 minutes for a coffee or a quick call while I'm in town?
+I'm looking to launch my U.S. production career this spring through a J-1 Intern visa: I qualify as a recent graduate and cover all of my own sponsorship fees, so there's no legal or financial lift for a host studio.
+
+Would you have 15 minutes for a quick coffee near your office while I'm in town? No expectations at all, I'd just love to learn about your workflow in NYC and get your advice on breaking into the local indie scene.
 
 Best,
-{me}`;
-function approachText(p) {
+{me}
+{links}`;
+/* relance après le café (plan J-1, étape 3) */
+const FOLLOW_MSG = `Hi {first},
+
+Thanks again for taking the time to meet with me.
+Hearing about how {company} works was super helpful.
+
+As I mentioned, I'm ready to kick off my J-1 Intern paperwork for an April/May 2027 start. If you have room for an extra production/post-production intern this spring, my sponsor agency handles all the visa forms directly: I just need to connect them with whoever oversees interns on your team for a quick training plan sign-off.
+
+Let me know if you'd be open to a quick 10-minute intro call with them this week!
+
+Best,
+{me}
+{links}`;
+const isFollowUp = p => !!p.metAt || p.status === "done";
+function approachText(p, follow) {
   const s = S.settings, en = d => parseD(d).toLocaleDateString("en-US", {month: "long", day: "numeric"});
   const v = {"first": (p.name || "").trim().split(/\s+/)[0], "name": p.name || "", "company": p.company || "", "via": p.via || "",
-    "ask": p.ask || "", "offer": p.offer || "", "me": s.me || "[your name]", "arrival": en(s.start), "return": en(s.end)};
-  return (s.msg || DEFAULT_MSG).split("\n")
+    "ask": p.ask || "", "offer": p.offer || "", "me": s.me || "[your name]", "arrival": en(s.start), "return": en(s.end), "work": p.work || "", "links": s.links || ""};
+  return (follow ? s.msg2 || FOLLOW_MSG : s.msg || DEFAULT_MSG).split("\n")
     .filter(l => !(l.match(/\{[^}]+\}/g) || []).some(k => k.slice(1, -1) in v && !v[k.slice(1, -1)]))   // ligne sans info → enlevée
     .map(l => l.replace(/\{([^}]+)\}/g, (m, k) => k in v ? v[k] : m)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
-async function copyApproach(id) {
+async function copyApproach(id, follow) {
   let p = id ? S.people.find(x => x.id === id) : null;
   if (!p) {   // depuis la fiche ouverte
     const o = personSheet.cur || {};
-    p = {...o, name: val("f-name") || o.name, company: val("f-company"), via: val("f-via"), ask: val("f-ask"), offer: val("f-offer")};
+    p = {...o, name: val("f-name") || o.name, company: val("f-company"), via: val("f-via"), ask: val("f-ask"), offer: val("f-offer"), work: val("f-work"), work: val("f-work")};
   }
-  const txt = approachText(p);
-  try { await navigator.clipboard.writeText(txt); toast("Message copied: paste it anywhere"); }
+  const txt = approachText(p, follow ?? isFollowUp(p));
+  try { await navigator.clipboard.writeText(txt); toast((follow ?? isFollowUp(p)) ? "Follow-up copied: paste it anywhere" : "Message copied: paste it anywhere"); }
   catch (e) { prompt("Copy the message:", txt); }
 }
 function savePerson() {
@@ -838,9 +856,11 @@ function settingsSheet() {
     <div class="row2"><div><label>Home currency</label><select id="s-home">${["EUR", "USD", "CHF", "GBP", "CAD"].map(c => `<option ${s.home === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       <div><label>Rate (1 ${s.cur} = … ${s.home})</label><input id="s-rate" type="number" step="0.0001" value="${s.rate}" ${s.rateAuto ? "disabled" : ""}></div></div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-auto" style="width:auto" ${s.rateAuto ? "checked" : ""} onchange="$('#s-rate').disabled=this.checked"> Update the rate automatically every day${s.rateDate ? ` (last: ${fmtDay(s.rateDate)})` : ""}</label>
-    <label>Your first name (for the outreach message)</label><input id="s-me" value="${esc(s.me || "")}" placeholder="e.g. Alex">
-    <label>Outreach message</label><textarea id="s-msg" rows="9" style="font-size:13px">${esc(s.msg || DEFAULT_MSG)}</textarea>
-    <div class="faint" style="font-size:11.5px;margin-top:4px">Filled in automatically: {first} {name} {company} {via} {ask} {offer} {me} {arrival} {return}. A line whose info is missing is dropped.</div>
+    <div class="row2"><div><label>Your full name (signature)</label><input id="s-me" value="${esc(s.me || "")}" placeholder="First Last"></div>
+      <div><label>Portfolio / LinkedIn link</label><input id="s-links" value="${esc(s.links || "")}" placeholder="vimeo.com/… · linkedin.com/in/…" autocapitalize="off" spellcheck="false"></div></div>
+    <label>Coffee-chat message</label><textarea id="s-msg" rows="9" style="font-size:13px">${esc(s.msg || DEFAULT_MSG)}</textarea>
+    <label>Follow-up message (after you've met)</label><textarea id="s-msg2" rows="9" style="font-size:13px">${esc(s.msg2 || FOLLOW_MSG)}</textarea>
+    <div class="faint" style="font-size:11.5px;margin-top:4px">Filled in automatically: {first} {name} {company} {work} {via} {ask} {offer} {me} {links} {arrival} {return}. A line whose info is missing is dropped.</div>
     <label>Backup</label><div class="row"><button class="btn sm" onclick="exportData()">Export (file)</button>
       <label class="btn sm" style="margin:0;color:var(--text)">Import…<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label></div>
     <div class="foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="saveSettings()">Save</button></div>`);
@@ -851,7 +871,8 @@ function saveSettings() {
   const auto = $("#s-auto").checked, cur = val("s-cur"), homeC = val("s-home");
   const curChanged = cur !== S.settings.cur || homeC !== S.settings.home;
   setSettings({start, end, flight: val("s-time"), total: +val("s-total") || 0, cur, home: homeC, rateAuto: auto, rate: auto ? S.settings.rate : +val("s-rate") || 1, rateDate: curChanged ? "" : S.settings.rateDate,
-    me: val("s-me"), msg: val("s-msg") === DEFAULT_MSG.trim() ? "" : $("#s-msg").value});
+    me: val("s-me"), links: val("s-links"), msg: val("s-msg") === DEFAULT_MSG.trim() ? "" : $("#s-msg").value,
+    msg2: val("s-msg2") === FOLLOW_MSG.trim() ? "" : $("#s-msg2").value});
   closeSheet(); refreshRate(curChanged);
 }
 function exportData() {
@@ -1053,6 +1074,10 @@ function seedEvents() {
   if (added) persist();
 }
 seedEvents(); toEnglish();
+if (!localStorage.getItem(KEY + ":planJ1")) {
+  localStorage.setItem(KEY + ":planJ1", "1");
+  if (S.settings.end === "2027-03-25") { S.settings = {...S.settings, end: "2027-02-14", updated: NOW()}; persist(); }
+}
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {

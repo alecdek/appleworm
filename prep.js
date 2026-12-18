@@ -5,56 +5,66 @@
 const PREP_CATS = {
   admin: {n: "Admin", e: "🛂", c: "#FFE600"}, logement: {n: "Housing", e: "🏠", c: "#C6FF00"},
   reseau: {n: "Networking", e: "🤝", c: "#19F0E8"}, events: {n: "Events", e: "🎟️", c: "#FF8A00"},
-  matos: {n: "Camera gear", e: "🎥", c: "#FF2E88"}, budget: {n: "Budget", e: "💵", c: "#8C5BFF"}};
+  matos: {n: "Camera gear", e: "🎥", c: "#FF2E88"}, budget: {n: "Budget", e: "💵", c: "#8C5BFF"}, j1: {n: "J-1 visa", e: "🎓", c: "#FF5A5A"}};
 
 /* Plan réaliste. Pour chaque tâche : [catégorie, au plus tôt J-x, au plus tard J-y, titre, lien, pendant les fêtes ?]
    – « au plus tôt » : inutile de la faire avant (ex. charger les batteries la veille) ;
    – « au plus tard » : après, ça devient risqué (ex. ESTA, logement) ;
    – nh : demande de joindre des gens → pas entre le 21 déc. et le 3 janv. (personne ne répond, ni à NYC ni en France).
    Le planificateur place au maximum 2 tâches par jour, rien les 24-25 et 31 déc.-1er janv., l'urgent d'abord. */
-const PREP_DEPS = {2: [1, 1], 14: [13, 5], 20: [16, 2], 19: [17, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2]};   // tâche : [tâche préalable, jours d'attente]
+const PREP_DEPS = {14: [13, 5], 20: [16, 2], 19: [17, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2]};   // tâche : [tâche préalable, jours d'attente]
 const PREP_PLAN = [
   ["admin", 60, 30, "Check passport: biometric, valid 6 months past return"],
-  ["admin", 60, 32, "Pick your status: ESTA = 90 days max, no paid work; longer or paid → visa (J-1, O-1…)", "https://esta.cbp.dhs.gov/"],
-  ["admin", 60, 21, "Apply for the ESTA (or visa) on the official site only", "https://esta.cbp.dhs.gov/"],
+  ["admin", 60, 25, "Free J-1 eligibility review with a Paris sponsor (Parenthèse, CIEE France)"],
+  ["admin", 60, 21, "Apply for the ESTA on the official site only (72 h minimum, earlier is safer)", "https://esta.cbp.dhs.gov/"],
   ["admin", 60, 14, "Get travel health insurance that covers US medical costs"],
-  ["admin", 60, 28, "Book flights (round trip within 90 days)"],
+  ["admin", 60, 28, "Book a 2–3 week round trip to NYC (JFK or Newark)"],
   ["admin", 40, 10, "No-fee card abroad + tell the bank your dates"],
   ["admin", 21, 3, "US eSIM or plan (data + a US number for meetings)"],
   ["admin", 14, 3, "Digital copies of documents (passport, ESTA, insurance) in the cloud"],
-  ["admin", 7, 2, "Print first address + return ticket (customs)"],
+  ["admin", 7, 2, "Border folder: return flight, accommodation, proof of funds (printed + offline)"],
   ["admin", 1, 0, "Online check-in + check baggage weight"],
-  ["logement", 60, 30, "Pick neighborhoods, rent budget and dates (sublet)"],
+  ["logement", 60, 30, "Pick neighborhoods, budget and dates (3-week sublet or short stay)"],
   ["logement", 60, 28, "Join sublet sites/groups and set up alerts", "https://www.listingsproject.com/"],
   ["logement", 50, 21, "Pin 10 listings on the Appleworm map"],
   ["logement", 40, 14, "Contact 5 landlords, ask for a video tour", "", 1],
   ["logement", 30, 7, "Book housing (or at least the first 2 weeks) — never wire money without a tour"],
-  ["reseau", 60, 28, "List 30 people to reach in the People tab (producers, directors, crew, agents)"],
+  ["reseau", 60, 24, "Target list of 40–50 NYC contacts in People: boutique commercial prods, indie studios, doc & post houses (Greenpoint, Williamsburg, DUMBO, SoHo, Tribeca, LES) · line producers, PMs, post supervisors, creative producers"],
   ["reseau", 60, 24, "Update English CV, reel, website and LinkedIn (location: New York)"],
-  ["reseau", 60, 24, "Write a short outreach message (who I am / what I ask / what I offer)"],
+  ["reseau", 60, 24, "Fill in your name, portfolio link and the coffee-chat message (⚙ Settings)"],
   ["reseau", 50, 21, "Ask my network in France for intros to NYC people", "", 1],
-  ["reseau", 40, 18, "First wave: 10 outreach messages", "", 1],
-  ["reseau", 30, 7, "Business cards / QR code to the reel"],
-  ["reseau", 30, 10, "Second wave: 10 messages + follow-ups on the first", "", 1],
+  ["reseau", 24, 16, "Outreach wave 1: 15–20 coffee-chat requests (LinkedIn / email, 📋 Message)", "", 1],
+  ["reseau", 30, 7, "One-page resume / portfolio card (QR to reel) for the coffees"],
+  ["reseau", 18, 10, "Outreach wave 2: 20 more + follow up wave 1", "", 1],
   ["reseau", 40, 7, "Join 1–2 pro networks (The Gotham, French film community in NYC…)", "https://thegotham.org/"],
-  ["reseau", 21, 4, "Set up 5 coffees / calls for the first week there", "", 1],
+  ["reseau", 14, 3, "Lock 10–15 coffee chats (15 min, near their office) before landing", "", 1],
   ["reseau", 14, 3, "Follow up with everyone who hasn't replied", "", 1],
   ["reseau", 5, 1, "Confirm first-week meetings (date, pinned place)", "", 1],
-  ["events", 60, 28, "Subscribe to newsletters: Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "https://www.filmlinc.org/"],
+  ["events", 60, 28, "Follow Q&A screenings: IFC Center, Metrograph, Anthology Film Archives, UnionDocs + NYU Tisch & SVA calendars", "https://www.ifccenter.com/"],
   ["events", 60, 21, "Find festivals during the trip and add them to the calendar"],
   ["events", 40, 14, "Find free / RSVP screenings (libraries, L'Alliance, film schools)"],
   ["events", 30, 3, "Register for RSVP events (Calendar tab: the shaking ones)"],
   ["events", 14, 2, "Plan week one: 1 networking event + 2 screenings"],
-  ["matos", 60, 21, "Inventory camera gear + list what's missing"],
-  ["matos", 40, 10, "Gear receipts / serial list for customs (ATA carnet if pro use)"],
-  ["matos", 40, 10, "Insure gear abroad"],
+  ["matos", 60, 21, "Travel light: no pro kit (ESTA = zero on-set work, don't hold gear or edit)"],
+  ["admin", 14, 2, "Rehearse the CBP answer: tourism, screenings, networking. Never say work or intern"],
+  ["reseau", 10, 2, "Reel + portfolio offline on phone/laptop for the coffees"],
   ["matos", 30, 5, "US adapters, chargers, memory cards, backup drive"],
   ["matos", 14, 3, "Lithium batteries: carry-on only, check allowed Wh"],
-  ["matos", 10, 3, "Test all gear, clean sensors and lenses"],
+  ["matos", 10, 3, "Test laptop and phone, offline copies of your reel"],
   ["matos", 2, 1, "Charge all batteries, format cards"],
   ["budget", 60, 28, "Set total budget and dates in Appleworm (⚙)"],
   ["budget", 40, 10, "Plan deposit + first rent + an emergency fund"],
   ["budget", 10, 2, "Get some dollars for arrival (MetroCard/OMNY, cab)"],
+  // plan ESTA → J-1 (NYC_Film_ESTA_to_J1_Action_Plan_2027) ; les dernières ont une date fixe (après le voyage)
+  ["j1", 60, 30, "Get your attestation de réussite: exact graduation date = J-1 start cutoff (Sept 2027)"],
+  ["j1", 40, 10, "Bank statements ready for the sponsor (proof of ~$1,500–2,000 / month)"],
+  ["j1", 0, 0, "Thank-you + J-1 next steps to everyone you met within 48 h (📋 Follow-up)", "", 0, "2027-02-16"],
+  ["j1", 0, 0, "Pick your sponsor (Parenthèse / CIEE France) and open the J-1 Intern file", "", 0, "2027-02-20"],
+  ["j1", 0, 0, "Send the sponsor: internship offer, resume, attestation, bank statements", "", 0, "2027-03-10"],
+  ["j1", 0, 0, "Host company signs the DS-7002 training plan (+ site visit if < 25 staff)", "", 0, "2027-03-25"],
+  ["j1", 0, 0, "DS-2019 received → DS-160, SEVIS fee, $185 visa fee, book the embassy slot", "", 0, "2027-04-15"],
+  ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-04-30"],
+  ["j1", 0, 0, "Fly to NYC on the J-1 (max 30 days before start, well before the Sept 2027 cutoff)", "", 0, "2027-05-25"],
 ];
 const PREP_HABITS = [
   ["reseau", "Send 2 outreach messages"],
@@ -98,13 +108,13 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "4";
+  const v = "6";
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
-  PREP_PLAN.forEach(([cat, j, dl, title, url, nh], i) => {
+  PREP_PLAN.forEach(([cat, j, dl, title, url, nh, fixed], i) => {
     const id = "plan-" + i, ex = S.prep.find(x => x.id === id);
     const dep = PREP_DEPS[i], after = dep ? "plan-" + dep[0] : "", gap = dep ? dep[1] : 0;
-    if (!ex) { S.prep.push({id, cat, j, dl, nh: !!nh, after, gap, title, url: url || "", updated: 1}); changed = true; }
+    if (!ex) { S.prep.push({id, cat, j, dl, nh: !!nh, after, gap, title, url: url || "", ...(fixed ? {due: fixed} : {}), updated: 1}); changed = true; }
     else if (!ex.deleted && !ex.due) { Object.assign(ex, {cat, j, dl, nh: !!nh, after, gap, title, url: url || ""}); changed = true; }
     else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
   });
