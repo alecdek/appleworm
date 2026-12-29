@@ -54,8 +54,9 @@ const migratePerson = p => {
 function defaults() {
   const t = today();
   return {places: [], people: [], events: [], expenses: [], prep: [],
-    settings: {updated: 0, start: "2027-01-24", end: "2027-04-23", total: 15000, cur: "USD", home: "EUR", rate: 0.92, rateAuto: true, rateDate: ""}};
+    settings: {updated: 0, start: "2027-01-29", end: "2027-03-11", total: 5000, cur: "USD", home: "EUR", rate: 0.92, rateAuto: true, rateDate: ""}};
 }
+const TRIP_STAMP = 1798540585159;   // 29 déc. 2026, billets pris
 let S = load();
 S.places.forEach(p => { if (p.kind === "lieu") p.kind = "contact"; });   // l'ancien type « Lieu » n'existe plus
 function toEnglish() {   // l'appli est passée en anglais : on traduit les valeurs déjà enregistrées
@@ -1073,7 +1074,7 @@ const SUGGESTED_EVENTS = [
   {id: "sugg-rdv-french-cinema", title: "Rendez-Vous with French Cinema", date: "2027-03-04", until: "2027-03-14", type: "Festival",
     address: "Film at Lincoln Center, 165 W 65th St, Manhattan", lat: 40.7735, lng: -73.9835,
     url: "https://www.filmlinc.org/daily/film-at-lincoln-center-unveils-winter-2027-lineup/", reg: "yes",
-    note: "Paid, but great for networking: French film crews, Unifrance, distributors. Unifrance dates still tentative.",
+    note: "Paid, but great for networking: French film crews, Unifrance, distributors. Unifrance dates still tentative. You fly home on Mar 11: aim for Mar 4–10.",
     noteFr: "Payant, mais idéal pour le réseau : équipes de films français, Unifrance, distributeurs. Dates Unifrance encore provisoires."},
   {id: "sugg-nyc-cinema-week", title: "NYC Cinema Week", date: "2027-03-19", until: "2027-03-25", type: "Festival",
     address: "All over New York", url: "https://newsroomamerica.com/a/H8zKQontCMpmVelI0hcol0vlq9T/mayor_mamdani_and_mome_unveil_film_concierge_services_a_3_million_filmmaker_fund_free_indie_films_on_nyc_media_and_a_2027_cinema_week_to_boost_local_production.html",
@@ -1099,15 +1100,21 @@ if (!localStorage.getItem(KEY + ":tripWFF")) {
     S.settings = {...S.settings, start: "2027-02-10", end: "2027-03-01", updated: NOW()}; persist();
   }
 }
-/* les deux projections suggérées d'avant l'arrivée (30 janv., 6 fév.) : retirées une fois, sauf si on s'y est inscrit */
-if (!localStorage.getItem(KEY + ":dropEarly")) {
-  localStorage.setItem(KEY + ":dropEarly", "1");
-  let drop = false;
-  ["sugg-bpl-litfilm", "sugg-alliance-anim"].forEach(id => {
-    const e = S.events.find(x => x.id === id);
-    if (e && !e.deleted && !e.registered && e.date < S.settings.start) { Object.keys(e).forEach(k => { if (k !== "id") delete e[k]; }); e.deleted = true; e.updated = NOW(); drop = true; }
+/* billets pris : 29 janv. → 11 mars 2027 (une fois). Les deux projections du début sont de nouveau possibles, NYC Cinema Week tombe après le retour.
+   Horodatage fixe : un appareil en retard n'écrase pas une modification faite depuis sur un autre. */
+if (!localStorage.getItem(KEY + ":tripBooked")) {
+  localStorage.setItem(KEY + ":tripBooked", "1");
+  const stamp = o => Math.max((o.updated || 0) + 1, TRIP_STAMP);
+  if ((S.settings.updated || 0) < TRIP_STAMP && (S.settings.start !== "2027-01-29" || S.settings.end !== "2027-03-11"))
+    S.settings = {...S.settings, start: "2027-01-29", end: "2027-03-11", updated: stamp(S.settings)};
+  S.events = S.events.map(e => {
+    const sg = SUGGESTED_EVENTS.find(x => x.id === e.id);
+    if (e.deleted && ["sugg-bpl-litfilm", "sugg-alliance-anim"].includes(e.id)) return {...sg, updated: stamp(e)};
+    if (!e.deleted && !e.registered && e.id === "sugg-nyc-cinema-week") return {id: e.id, deleted: true, updated: stamp(e)};
+    if (!e.deleted && e.id === "sugg-rdv-french-cinema" && sg.note.startsWith(e.note)) return {...e, note: sg.note, updated: stamp(e)};
+    return e;
   });
-  if (drop) persist();
+  persist();
 }
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
