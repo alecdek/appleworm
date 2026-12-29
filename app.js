@@ -1051,6 +1051,10 @@ const HOUSING_EN = {
 
 /* ------------------------------------------------------------------ événements proposés (ajoutés une fois) */
 const SUGGESTED_EVENTS = [
+  {id: "sugg-hostel", title: "🛏️ Chelsea International Hostel (5 nights)", date: "2027-01-29", until: "2027-02-03", type: "Other",
+    address: "251 W 20th St, Manhattan", lat: 40.7432, lng: -73.9990, url: "https://hotels.cloudbeds.com/reservation/kEPTKg?checkin=2027-01-29&checkout=2027-02-03&adults=1&currency=usd", reg: "yes",
+    note: "Tick “Registered” once booked. Rates seen Dec 29 for these dates: dorm bed $39/night (about $241 for 5 nights with taxes), private single with shared bath $75/night (about $448). Check-in from 3 PM, check-out by noon. Bring your passport (no photocopy). Standard rate: cancel more than 48 h ahead; any online deposit is not refunded. 14 nights max in 30 days, no visitors inside, no breakfast.",
+    noteFr: ""},
   {id: "sugg-animation-first", title: "Animation First festival (10th edition)", date: "2027-02-02", until: "2027-02-07", type: "Festival",
     address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, url: "https://lallianceny.org/animation-first-schedule-2027/", reg: "yes",
     note: "On sale now. Free with RSVP on Thu Feb 4: professional panel “The Leap to Features & Series” (5:30 PM), then Animation Speak/Easy (7 PM). Nights with a reception or party: Feb 2 opening (Persepolis), Feb 5 centerpiece, Feb 7 closing.",
@@ -1086,10 +1090,10 @@ const SUGGESTED_EVENTS = [
     noteFr: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
 ];
 function seedEvents() {
-  if (localStorage.getItem(KEY + ":evSeed1") === "3") return;
+  if (localStorage.getItem(KEY + ":evSeed1") === "4") return;
   let added = false;
   SUGGESTED_EVENTS.forEach(e => { if (!S.events.some(x => x.id === e.id)) { S.events.push({...e, updated: 1}); added = true; } });
-  localStorage.setItem(KEY + ":evSeed1", "3");
+  localStorage.setItem(KEY + ":evSeed1", "4");
   if (added) persist();
 }
 seedEvents(); toEnglish();

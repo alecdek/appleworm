@@ -24,11 +24,11 @@ const PREP_PLAN = [
   ["admin", 14, 3, "Digital copies of documents (passport, ESTA, insurance) in the cloud"],
   ["admin", 7, 2, "Border folder: return flight Mar 11, accommodation, proof of funds for 6 weeks (printed + offline)"],
   ["admin", 1, 0, "Online check-in + check baggage weight"],
-  ["logement", 60, 28, "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)"],
+  ["logement", 60, 28, "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)"],
   ["logement", 60, 28, "Join sublet sites/groups and set up alerts", "https://www.listingsproject.com/"],
   ["logement", 50, 25, "Pin 10 listings on the Appleworm map"],
-  ["logement", 40, 22, "Contact 5 landlords, ask for a video tour", ""],
-  ["logement", 30, 12, "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour"],
+  ["logement", 32, 12, "Message 10 sublets free from Feb 3: ask to visit between Jan 30 and Feb 2", ""],
+  ["logement", 20, 4, "Lock 6–8 sublet visits for Jan 30 → Feb 2, two a day, times + addresses in the calendar"],
   ["reseau", 60, 23, "Build a target list in People: 30 independent production companies in New York (starter list in the notes)"],
   ["reseau", 60, 22, "Update English CV, reel, website and LinkedIn (location: New York)"],
   ["reseau", 60, 25, "Settings: your name, portfolio link and the outreach message (who you are, why them, 15 min in February)"],
@@ -91,6 +91,13 @@ const PREP_PLAN = [
   ["events", 0, 0, "Winter Film Festival: register for the free parties, mixers and sessions (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
   ["events", 0, 0, "🎟️ Doc Fortnight at MoMA: first tickets at 10:30 AM (each screening goes on sale 7 days before)", "https://www.moma.org/calendar/film", 0, "2027-02-18"],
   ["events", 0, 0, "🎟️ Doc Fortnight at MoMA, week 2: tickets for Mar 4 at 10:30 AM, then one new day each morning", "https://www.moma.org/calendar/film", 0, "2027-02-25"],
+  // premières nuits à l'auberge, visites de sublets sur place
+  ["logement", 0, 0, "Book Chelsea International Hostel, Jan 29 → Feb 3 (5 nights): take the Standard rate, not the non-refundable one", "https://hotels.cloudbeds.com/reservation/kEPTKg?checkin=2027-01-29&checkout=2027-02-03&adults=1&currency=usd", 0, "2026-12-31"],
+  ["logement", 0, 0, "Sublet visits, day 1: check heating, water, wifi, lock, and who holds the lease", "", 0, "2027-01-30"],
+  ["logement", 0, 0, "Sublet visits, day 2: note rent, deposit and move-in date for each place", "", 0, "2027-01-31"],
+  ["logement", 0, 0, "Sublet visits, day 3 + backup: nothing solid yet? Add hostel nights now (14 nights max in total)", "", 0, "2027-02-01"],
+  ["logement", 0, 0, "Last sublet visits, choose tonight: written agreement first, then deposit, only for a place you visited", "", 0, "2027-02-02"],
+  ["logement", 0, 0, "Check out of the hostel before noon and move into the sublet (Feb 3 → Mar 11)", "", 0, "2027-02-03"],
 ];
 /* notes ajoutées aux tâches du plan (seulement si la note est vide) */
 const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
@@ -104,7 +111,7 @@ const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; t
 Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
   ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
@@ -148,7 +155,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "12";
+  const v = "13";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
