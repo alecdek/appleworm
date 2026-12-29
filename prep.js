@@ -67,11 +67,11 @@ const PREP_PLAN = [
   ["j1", 0, 0, "Fly to NYC on the J-1: internship starts July 1 (legal deadline: July 16)", "", 0, "2027-06-24"],
   // objectifs sur place : billets pris, 29 janv. → 11 mars 2027
   ["reseau", 0, 0, "Week 1 goal: 4 meetings with independent production companies + 2 screenings, notes in People the same day", "", 0, "2027-02-05"],
-  ["events", 0, 0, "Register for the Winter Film Festival parties and mixers (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
+  ["events", 0, 0, "🎟️ Book Winter Film Festival tickets (sale expected Jan 15, check their site)", "https://winterfilmfest.org/", 0, "2027-01-15"],
   ["reseau", 0, 0, "Week 2 goal: 8 meetings in total + outreach wave 3 (15 companies, ask each meeting for 2 intros)", "", 0, "2027-02-12"],
   ["j1", 0, 0, "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern from July 1", "", 0, "2027-02-19"],
   ["j1", 0, 0, "Week 4 goal: second meeting with your top 3: possible dates, tasks, pay, who would sign the DS-7002", "", 0, "2027-02-26"],
-  ["events", 0, 0, "Book Rendez-Vous with French Cinema screenings (Mar 4–10, before you fly home)", "https://www.filmlinc.org/", 0, "2027-03-01"],
+  ["events", 0, 0, "🎟️ Book Rendez-Vous with French Cinema, Mar 4–10 (sale expected around Feb 3, noon NY; date to confirm)", "https://www.filmlinc.org/", 0, "2027-02-03"],
   ["j1", 0, 0, "Week 5 goal: written internship offer from one company, start July 1 (July 16 at the latest)", "", 0, "2027-03-05"],
   ["reseau", 0, 0, "Week 6 goal: goodbye coffees with your 3 best contacts", "", 0, "2027-03-09"],
   ["admin", 0, 0, "Online check-in for the Mar 11 flight, pack, return the keys / deposit", "", 0, "2027-03-10"],
@@ -84,6 +84,13 @@ const PREP_PLAN = [
   ["reseau", 0, 0, "Keep in touch: short news + one question to every company you met", "", 0, "2027-04-20"],
   ["j1", 0, 0, "No host yet? Write again to your whole list: the DS-7002 must be signed in April", "", 0, "2027-03-29"],
   ["j1", 0, 0, "Apply to the 4th Row Films summer internship (applications Feb–March, runs May → Aug)", "https://www.4throwfilms.com/internships", 0, "2027-02-10"],
+  // billets : dates de mise en vente relevées le 29 déc. 2026
+  ["events", 0, 0, "🎟️ Book Animation First, Feb 2–7 (on sale now) + RSVP the free pro panel and Speak/Easy on Feb 4", "https://lallianceny.org/animation-first-schedule-2027/", 0, "2026-12-30"],
+  ["events", 0, 0, "🎟️ Reserve LitFilm on Jan 30 (free, reservation required): check if it is open", "https://www.bklynlibrary.org/litfilm", 0, "2027-01-04"],
+  ["events", 0, 0, "Check the Rendez-Vous with French Cinema line-up and the exact on-sale date (last year: Jan 29)", "https://www.filmlinc.org/", 0, "2027-01-28"],
+  ["events", 0, 0, "Winter Film Festival: register for the free parties, mixers and sessions (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
+  ["events", 0, 0, "🎟️ Doc Fortnight at MoMA: first tickets at 10:30 AM (each screening goes on sale 7 days before)", "https://www.moma.org/calendar/film", 0, "2027-02-18"],
+  ["events", 0, 0, "🎟️ Doc Fortnight at MoMA, week 2: tickets for Mar 4 at 10:30 AM, then one new day each morning", "https://www.moma.org/calendar/film", 0, "2027-02-25"],
 ];
 /* notes ajoutées aux tâches du plan (seulement si la note est vide) */
 const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
@@ -141,10 +148,10 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "11";
+  const v = "12";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
-    48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"]};
+    48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
   PREP_PLAN.forEach(([cat, j, dl, title, url, nh, fixed], i) => {

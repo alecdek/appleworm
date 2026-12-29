@@ -1051,6 +1051,10 @@ const HOUSING_EN = {
 
 /* ------------------------------------------------------------------ événements proposés (ajoutés une fois) */
 const SUGGESTED_EVENTS = [
+  {id: "sugg-animation-first", title: "Animation First festival (10th edition)", date: "2027-02-02", until: "2027-02-07", type: "Festival",
+    address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, url: "https://lallianceny.org/animation-first-schedule-2027/", reg: "yes",
+    note: "On sale now. Free with RSVP on Thu Feb 4: professional panel “The Leap to Features & Series” (5:30 PM), then Animation Speak/Easy (7 PM). Nights with a reception or party: Feb 2 opening (Persepolis), Feb 5 centerpiece, Feb 7 closing.",
+    noteFr: ""},
   {id: "sugg-wff2027", title: "Winter Film Festival 2027 (15th edition)", date: "2027-02-24", until: "2027-02-28", type: "Festival",
     address: "Regal Union Square, 850 Broadway, Manhattan", lat: 40.7346, lng: -73.9907, url: "https://winterfilmfest.org/", reg: "yes",
     note: "Indie festival, all genres. Screenings at Regal Union Square: $12.50 in advance, $16.50 at the door, $5 at the door with student ID; 20-min Q&A with the filmmakers after each block. Education sessions, mixers and parties are FREE but you must REGISTER IN ADVANCE (21+ for parties). 2027 program not out yet; last year's for reference: https://winterfilmfest.org/wff2026/schedule/",
@@ -1067,9 +1071,9 @@ const SUGGESTED_EVENTS = [
     address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, url: "https://lallianceny.org/events/", reg: "yes",
     note: "Free with RSVP. May be aimed at kids: check. Good spot for the French network in New York.",
     noteFr: "Gratuit sur RSVP. Peut-être orienté jeune public : à vérifier. Bon lieu pour le réseau français à New York."},
-  {id: "sugg-moma-docfortnight", title: "Doc Fortnight (MoMA)", date: "2027-02-25", until: "2027-02-28", type: "Festival",
+  {id: "sugg-moma-docfortnight", title: "Doc Fortnight (MoMA)", date: "2027-02-25", until: "2027-03-11", type: "Festival",
     address: "MoMA, 11 W 53rd St, Manhattan", lat: 40.7614, lng: -73.9776, url: "https://www.moma.org/visit/film", reg: "check",
-    note: "Documentary festival. Dates and pricing to confirm; MoMA film tickets are picked up at the desk.",
+    note: "Documentary festival, 26th year. Tickets go on sale 7 days before each screening at 10:30 AM (2 weeks before for Explore members). Film admission is free with a MoMA ticket, but you still need a screening ticket. https://www.moma.org/visit/film",
     noteFr: "Festival documentaire. Dates et gratuité à confirmer ; les billets cinéma du MoMA se retirent au comptoir."},
   {id: "sugg-rdv-french-cinema", title: "Rendez-Vous with French Cinema", date: "2027-03-04", until: "2027-03-14", type: "Festival",
     address: "Film at Lincoln Center, 165 W 65th St, Manhattan", lat: 40.7735, lng: -73.9835,
@@ -1082,10 +1086,10 @@ const SUGGESTED_EVENTS = [
     noteFr: "Semaine du cinéma de la Ville : séances à petit prix, places offertes, événements. Programme à surveiller."},
 ];
 function seedEvents() {
-  if (localStorage.getItem(KEY + ":evSeed1") === "2") return;
+  if (localStorage.getItem(KEY + ":evSeed1") === "3") return;
   let added = false;
   SUGGESTED_EVENTS.forEach(e => { if (!S.events.some(x => x.id === e.id)) { S.events.push({...e, updated: 1}); added = true; } });
-  localStorage.setItem(KEY + ":evSeed1", "2");
+  localStorage.setItem(KEY + ":evSeed1", "3");
   if (added) persist();
 }
 seedEvents(); toEnglish();
@@ -1115,6 +1119,16 @@ if (!localStorage.getItem(KEY + ":tripBooked")) {
     return e;
   });
   persist();
+}
+
+/* dates officielles de Doc Fortnight (25 fév. → 11 mars) et billetterie, une fois */
+if (!localStorage.getItem(KEY + ":docFort")) {
+  localStorage.setItem(KEY + ":docFort", "1");
+  const e = S.events.find(x => x.id === "sugg-moma-docfortnight"), sg = SUGGESTED_EVENTS.find(x => x.id === "sugg-moma-docfortnight");
+  if (e && !e.deleted && e.until === "2027-02-28") {
+    e.until = sg.until; if (/^Documentary festival\. Dates and pricing/.test(e.note || "")) e.note = sg.note;
+    e.updated = Math.max((e.updated || 0) + 1, 1798564688580); persist();
+  }
 }
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
