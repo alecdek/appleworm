@@ -539,7 +539,7 @@ I'm a recent Master's graduate in Communications & Media from Paris, and I'll be
 {via} suggested I get in touch.
 I really admired {company}'s work on {work}.
 
-I'm planning to come back to New York in September 2027 for a full-time J-1 internship in production: I qualify as a recent graduate and cover all of my own sponsorship fees, so there's no legal or financial lift for a host studio.
+I'm planning to come back to New York in July 2027 for a full-time J-1 internship in production: I qualify as a recent graduate and cover all of my own sponsorship fees, so there's no legal or financial lift for a host studio.
 
 Would you have 15 minutes for a quick coffee near your office while I'm in town? No expectations at all, I'd just love to learn about your workflow in NYC and get your advice on breaking into the local indie scene.
 
@@ -552,7 +552,7 @@ const FOLLOW_MSG = `Hi {first},
 Thanks again for taking the time to meet with me.
 Hearing about how {company} works was super helpful.
 
-As I mentioned, I'm ready to kick off my J-1 Intern paperwork for a September 2027 start. If you have room for a full-time production/post-production intern this fall, my sponsor agency handles all the visa forms directly: I just need to connect them with whoever oversees interns on your team for a quick training plan sign-off.
+As I mentioned, I'm ready to kick off my J-1 Intern paperwork for a July 1, 2027 start (July 16 at the latest). If you have room for a full-time production/post-production intern this summer, my sponsor agency handles all the visa forms directly: I just need to connect them with whoever oversees interns on your team for a quick training plan sign-off.
 
 Let me know if you'd be open to a quick 10-minute intro call with them this week!
 

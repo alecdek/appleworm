@@ -15,7 +15,7 @@ const PREP_CATS = {
 const PREP_DEPS = {14: [13, 5], 20: [16, 2], 19: [59, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2], 59: [15, 1], 60: [15, 1], 61: [15, 1], 62: [19, 1]};   // tâche : [tâche préalable, jours d'attente]
 const PREP_PLAN = [
   ["admin", 60, 30, "Check passport: biometric, valid 6 months past return"],
-  ["admin", 60, 18, "Free J-1 eligibility review with a Paris sponsor (Parenthèse, CIEE France)", "", 1],
+  ["admin", 60, 18, "Free J-1 eligibility review with a Paris sponsor (Parenthèse, CIEE France): start by July 16, 2027, how many weeks for the file?", "", 1],
   ["admin", 60, 29, "Apply for the ESTA now, on the official site only (approved well before Jan 29)", "https://esta.cbp.dhs.gov/"],
   ["admin", 60, 14, "Get travel health insurance that covers US medical costs"],
   ["admin", 60, 28, "Round trip booked: Jan 29 → Mar 11, 2027"],
@@ -56,23 +56,23 @@ const PREP_PLAN = [
   ["budget", 40, 12, "Plan deposit + first rent + an emergency fund"],
   ["budget", 10, 2, "Get some dollars for arrival (MetroCard/OMNY, cab)"],
   // plan ESTA → J-1 (NYC_Film_ESTA_to_J1_Action_Plan_2027) ; les dernières ont une date fixe (après le voyage)
-  ["j1", 60, 22, "Get your attestation de réussite: the J-1 must START within 12 months of that exact date"],
-  ["j1", 40, 10, "Check your savings plan for the J-1: ~$1,500–2,000 / month (bank statements go to the sponsor in May)"],
+  ["j1", 60, 22, "Get your attestation de réussite: the J-1 must start by July 16, 2027"],
+  ["j1", 40, 10, "Bank statements ready for the sponsor (proof of ~$1,500–2,000 / month), to send in March"],
   ["j1", 0, 0, "Last thank-yous + J-1 next steps to everyone you met (📋 Follow-up)", "", 0, "2027-03-13"],
-  ["j1", 0, 0, "Pick your sponsor (Parenthèse / CIEE France) and open the J-1 Intern file", "", 0, "2027-04-05"],
-  ["j1", 0, 0, "Send the sponsor: internship offer, resume, attestation, bank statements", "", 0, "2027-05-03"],
-  ["j1", 0, 0, "Host company signs the DS-7002 training plan (full time, 32 h/week minimum; sponsor site visit if < 25 staff)", "", 0, "2027-05-24"],
-  ["j1", 0, 0, "DS-2019 received → DS-160, SEVIS fee, $185 visa fee, book the embassy slot", "", 0, "2027-06-14"],
-  ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-07-06"],
-  ["j1", 0, 0, "Fly to NYC on the J-1: aim to start Sept 1, never later than 12 months after graduation", "", 0, "2027-08-26"],
+  ["j1", 0, 0, "Pick your sponsor (Parenthèse / CIEE France) and open the J-1 Intern file", "", 0, "2027-03-15"],
+  ["j1", 0, 0, "Send the sponsor: internship offer, resume, attestation, bank statements", "", 0, "2027-03-22"],
+  ["j1", 0, 0, "Host company signs the DS-7002 training plan (full time, 32 h/week minimum; sponsor site visit if < 25 staff)", "", 0, "2027-04-12"],
+  ["j1", 0, 0, "DS-2019 received → DS-160, SEVIS fee, $185 visa fee, book the embassy slot", "", 0, "2027-05-03"],
+  ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-05-24"],
+  ["j1", 0, 0, "Fly to NYC on the J-1: internship starts July 1 (legal deadline: July 16)", "", 0, "2027-06-24"],
   // objectifs sur place : billets pris, 29 janv. → 11 mars 2027
   ["reseau", 0, 0, "Week 1 goal: 4 meetings with independent production companies + 2 screenings, notes in People the same day", "", 0, "2027-02-05"],
   ["events", 0, 0, "Register for the Winter Film Festival parties and mixers (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
   ["reseau", 0, 0, "Week 2 goal: 8 meetings in total + outreach wave 3 (15 companies, ask each meeting for 2 intros)", "", 0, "2027-02-12"],
-  ["j1", 0, 0, "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "", 0, "2027-02-19"],
+  ["j1", 0, 0, "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern from July 1", "", 0, "2027-02-19"],
   ["j1", 0, 0, "Week 4 goal: second meeting with your top 3: possible dates, tasks, pay, who would sign the DS-7002", "", 0, "2027-02-26"],
   ["events", 0, 0, "Book Rendez-Vous with French Cinema screenings (Mar 4–10, before you fly home)", "https://www.filmlinc.org/", 0, "2027-03-01"],
-  ["j1", 0, 0, "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "", 0, "2027-03-05"],
+  ["j1", 0, 0, "Week 5 goal: written internship offer from one company, start July 1 (July 16 at the latest)", "", 0, "2027-03-05"],
   ["reseau", 0, 0, "Week 6 goal: goodbye coffees with your 3 best contacts", "", 0, "2027-03-09"],
   ["admin", 0, 0, "Online check-in for the Mar 11 flight, pack, return the keys / deposit", "", 0, "2027-03-10"],
   // démarchage des boîtes de production indépendantes
@@ -80,23 +80,24 @@ const PREP_PLAN = [
   ["reseau", 40, 17, "Pick your top 10 and watch one recent film from each: fill in « Their work I admire »"],
   ["j1", 40, 16, "Check which target companies take interns (their site, NYWIFT jobs) and note it in People", "https://www.nywift.org/jobs/"],
   ["reseau", 12, 2, "Prepare the meeting: 1-min pitch, 5 questions, and the J-1 in one sentence (no visa paperwork to file, sponsor handles it, training plan to sign)"],
-  // entre le voyage et le retour en septembre
+  // entre le voyage et le retour en juillet
   ["reseau", 0, 0, "Keep in touch: short news + one question to every company you met", "", 0, "2027-04-20"],
-  ["j1", 0, 0, "No host yet? Apply to fall internships as they open (4th Row Films: apply June–July, runs Sept → Dec)", "https://www.4throwfilms.com/internships", 0, "2027-06-01"],
+  ["j1", 0, 0, "No host yet? Write again to your whole list: the DS-7002 must be signed in April", "", 0, "2027-03-29"],
+  ["j1", 0, 0, "Apply to the 4th Row Films summer internship (applications Feb–March, runs May → Aug)", "https://www.4throwfilms.com/internships", 0, "2027-02-10"],
 ];
 /* notes ajoutées aux tâches du plan (seulement si la note est vide) */
-const PREP_NOTES = {15: `Starter list (sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
-• 4th Row Films (docs): fall internship Sept → Dec, apply in June–July, info@4throwfilms.com
+const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
+• 4th Row Films (docs): summer internship May → Aug, apply in February–March, info@4throwfilms.com
 • Maven Screen Media: internship program, internship@mavenpic.com
 • Gigantic Pictures: giganticpictures.intern@gmail.com
 • Rooftop Films (Brooklyn): internships section on their site
 • Animal Kingdom, Department of Motion Pictures, Wavelength, Washington Square Films, Dream Three
 • Docs: Loki Films, Motto Pictures, Jigsaw, Story Syndicate, Firelight, Insignia
 • Bigger: Park Pictures (jobs@parkpictures.com), RadicalMedia (careers@radicalmedia.com)
-Ask each one: a full-time internship (32 h/week minimum for the J-1), starting by Sept 1, 2027, open to graduates?
+Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
   ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
@@ -140,8 +141,10 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "10";
-  const MOVED = {"2027-02-16": "2027-03-13", "2027-03-03": "2027-03-13", "2027-02-20": "2027-04-05", "2027-03-06": "2027-04-05", "2027-03-15": "2027-04-05", "2027-03-10": "2027-05-03", "2027-03-20": "2027-05-03", "2027-03-25": "2027-05-24", "2027-04-05": "2027-05-24", "2027-04-15": "2027-06-14", "2027-04-26": "2027-06-14", "2027-04-30": "2027-07-06", "2027-05-11": "2027-07-06", "2027-05-25": "2027-08-26", "2027-06-01": "2027-08-26"};   // retour en J-1 début septembre 2027 (anciennes dates → nouvelles)
+  const v = "11";
+  // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
+  const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
+    48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"]};
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
   PREP_PLAN.forEach(([cat, j, dl, title, url, nh, fixed], i) => {
@@ -152,8 +155,8 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
     if (ex && !ex.deleted && !ex.done && PREP_OLD.includes(ex.title)) { ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, 1798543493762); changed = true; }
     const cur = ex || S.prep.find(x => x.id === id);
-    if (PREP_NOTES[i] && !cur.deleted && !cur.done && (!cur.note || cur.note.startsWith("Starter list (checked Dec 29") && cur.note.endsWith("Rooftop Films)."))) { cur.note = PREP_NOTES[i]; changed = true; }
-    if (ex && fixed && !ex.done && MOVED[ex.due] === fixed) { ex.due = fixed; ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, TRIP_STAMP); changed = true; }   // étape J-1 encore à l'ancienne date prévue
+    if (PREP_NOTES[i] && !cur.deleted && !cur.done && (!cur.note || /^Starter list \((sites )?checked Dec 29/.test(cur.note) && cur.note.endsWith("Rooftop Films)."))) { cur.note = PREP_NOTES[i]; changed = true; }
+    if (ex && fixed && !ex.done && OLD_DUE[i]?.includes(String(ex.due).slice(5))) { ex.due = fixed; ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, TRIP_STAMP); changed = true; }   // étape J-1 encore à l'ancienne date prévue
   });
   PREP_HABITS.forEach(([cat, title], i) => {
     const id = "habit-" + i;
