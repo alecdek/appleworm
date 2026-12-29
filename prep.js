@@ -12,7 +12,7 @@ const PREP_CATS = {
    – « au plus tard » : après, ça devient risqué (ex. ESTA, logement) ;
    – nh : demande de joindre des gens → pas entre le 21 déc. et le 3 janv. (personne ne répond, ni à NYC ni en France).
    Le planificateur place au maximum 2 tâches par jour, rien les 24-25 et 31 déc.-1er janv., l'urgent d'abord. */
-const PREP_DEPS = {14: [13, 5], 20: [16, 2], 19: [17, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2]};   // tâche : [tâche préalable, jours d'attente]
+const PREP_DEPS = {14: [13, 5], 20: [16, 2], 19: [59, 1], 21: [19, 7], 23: [19, 5], 24: [21, 4], 25: [23, 3], 29: [28, 1], 30: [29, 2], 36: [34, 2], 59: [15, 1], 60: [15, 1], 61: [15, 1], 62: [19, 1]};   // tâche : [tâche préalable, jours d'attente]
 const PREP_PLAN = [
   ["admin", 60, 30, "Check passport: biometric, valid 6 months past return"],
   ["admin", 60, 18, "Free J-1 eligibility review with a Paris sponsor (Parenthèse, CIEE France)", "", 1],
@@ -29,16 +29,16 @@ const PREP_PLAN = [
   ["logement", 50, 25, "Pin 10 listings on the Appleworm map"],
   ["logement", 40, 22, "Contact 5 landlords, ask for a video tour", ""],
   ["logement", 30, 12, "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour"],
-  ["reseau", 60, 24, "Target list of 40–50 NYC contacts in People: boutique commercial prods, indie studios, doc & post houses (Greenpoint, Williamsburg, DUMBO, SoHo, Tribeca, LES) · line producers, PMs, post supervisors, creative producers"],
+  ["reseau", 60, 23, "Build a target list in People: 30 independent production companies in New York (starter list in the notes)"],
   ["reseau", 60, 22, "Update English CV, reel, website and LinkedIn (location: New York)"],
-  ["reseau", 60, 24, "Fill in your name, portfolio link and the coffee-chat message (⚙ Settings)"],
-  ["reseau", 50, 20, "Ask my network in France for intros to NYC people", "", 1],
-  ["reseau", 24, 16, "Outreach wave 1: 15–20 coffee-chat requests (LinkedIn / email, 📋 Message)", "", 1],
+  ["reseau", 60, 25, "Settings: your name, portfolio link and the outreach message (who you are, why them, 15 min in February)"],
+  ["reseau", 50, 20, "Ask my network in France for intros to independent producers in New York", "", 1],
+  ["reseau", 24, 14, "Outreach wave 1: write to 15 independent production companies (📋 Message), ask for a 15-min meeting", "", 1],
   ["reseau", 30, 7, "One-page resume / portfolio card (QR to reel) for the coffees"],
-  ["reseau", 18, 9, "Outreach wave 2: 20 more + follow up wave 1", "", 1],
+  ["reseau", 18, 6, "Outreach wave 2: 15 more companies + first follow-up to wave 1", "", 1],
   ["reseau", 40, 7, "Join 1–2 pro networks (The Gotham, French film community in NYC…)", "https://thegotham.org/"],
-  ["reseau", 14, 3, "Lock 8–10 coffee chats for weeks 1–2 (15 min, near their office) before landing", "", 1],
-  ["reseau", 14, 3, "Follow up with everyone who hasn't replied", "", 1],
+  ["reseau", 14, 3, "Lock 6–8 meetings with production companies for weeks 1–2 before landing", "", 1],
+  ["reseau", 14, 3, "Second follow-up to companies that haven't replied: offer 2 precise dates between Feb 1 and Mar 10", "", 1],
   ["reseau", 5, 1, "Confirm first-week meetings (date, pinned place)", "", 1],
   ["events", 60, 20, "Follow Q&A screenings: IFC Center, Metrograph, Anthology Film Archives, UnionDocs + NYU Tisch & SVA calendars", "https://www.ifccenter.com/"],
   ["events", 60, 18, "Find festivals between Jan 29 and Mar 11 and add them to the calendar"],
@@ -66,18 +66,36 @@ const PREP_PLAN = [
   ["j1", 0, 0, "J-1 visa interview at the U.S. Embassy in Paris", "", 0, "2027-05-11"],
   ["j1", 0, 0, "Fly to NYC on the J-1 (max 30 days before start, well before the Sept 2027 cutoff)", "", 0, "2027-06-01"],
   // objectifs sur place : billets pris, 29 janv. → 11 mars 2027
-  ["reseau", 0, 0, "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "", 0, "2027-02-05"],
+  ["reseau", 0, 0, "Week 1 goal: 4 meetings with independent production companies + 2 screenings, notes in People the same day", "", 0, "2027-02-05"],
   ["events", 0, 0, "Register for the Winter Film Festival parties and mixers (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
-  ["reseau", 0, 0, "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "", 0, "2027-02-12"],
-  ["j1", 0, 0, "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "", 0, "2027-02-19"],
-  ["j1", 0, 0, "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "", 0, "2027-02-26"],
+  ["reseau", 0, 0, "Week 2 goal: 8 meetings in total + outreach wave 3 (15 companies, ask each meeting for 2 intros)", "", 0, "2027-02-12"],
+  ["j1", 0, 0, "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "", 0, "2027-02-19"],
+  ["j1", 0, 0, "Week 4 goal: second meeting with your top 3: possible dates, tasks, pay, who would sign the DS-7002", "", 0, "2027-02-26"],
   ["events", 0, 0, "Book Rendez-Vous with French Cinema screenings (Mar 4–10, before you fly home)", "https://www.filmlinc.org/", 0, "2027-03-01"],
-  ["j1", 0, 0, "Week 5 goal: one written internship offer (or a firm yes) before leaving", "", 0, "2027-03-05"],
+  ["j1", 0, 0, "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "", 0, "2027-03-05"],
   ["reseau", 0, 0, "Week 6 goal: goodbye coffees with your 3 best contacts", "", 0, "2027-03-09"],
   ["admin", 0, 0, "Online check-in for the Mar 11 flight, pack, return the keys / deposit", "", 0, "2027-03-10"],
+  // démarchage des boîtes de production indépendantes
+  ["reseau", 40, 20, "For each company, find the right person (producer, head of development, office coordinator) + a direct email"],
+  ["reseau", 40, 17, "Pick your top 10 and watch one recent film from each: fill in « Their work I admire »"],
+  ["j1", 40, 16, "Check which target companies take interns (their site, NYWIFT jobs) and note it in People", "https://www.nywift.org/jobs/"],
+  ["reseau", 12, 2, "Prepare the meeting: 1-min pitch, 5 questions, and the J-1 in one sentence (no visa paperwork to file, sponsor handles it, training plan to sign)"],
 ];
+/* notes ajoutées aux tâches du plan (seulement si la note est vide) */
+const PREP_NOTES = {15: `Starter list (checked Dec 29, 2026; confirm the address and that they still have a New York office):
+• Maven Screen Media: internship program, see mavenscreenmedia.com/contact
+• Killer Films: development interns in 2026
+• Likely Story: development interns in 2026, but remote (a J-1 must be on site)
+• Dream Three: production company intern in 2026
+• 4th Row Films: documentaries, unpaid interns
+• Firelight Films: documentaries, production interns
+• Insignia Films: documentaries, had a fall intern
+• To check for internships: Washington Square Films, Motto Pictures (docs), Animal Kingdom, Park Pictures, Big Beach
+More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
+/* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
+const PREP_OLD = ["Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
-  ["reseau", "Send 2 outreach messages"],
+  ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
   ["events", "Find 1 event and add it to the calendar"],
   ["logement", "10 min scanning housing listings"],
@@ -88,6 +106,7 @@ function prepDaysLeft() { return daysBetween(today(), S.settings.start); }
 /* jours de fête : pas de tâche (0) ou une seule (1) ; période où l'on ne joint personne */
 const PREP_CAP = {"12-24": 0, "12-25": 0, "12-26": 1, "12-31": 0, "01-01": 0, "01-02": 1};
 const quietHolidays = d => d.slice(5) >= "12-21" || d.slice(5) <= "01-03";
+const weekend = d => [0, 6].includes(parseD(d).getDay());   // on n'écrit pas aux boîtes le week-end
 let _sched = {key: "", due: {}, late: []};
 /* planificateur : chaque jour, on prend jusqu'à 2 tâches disponibles, la plus urgente d'abord */
 function prepSchedule() {
@@ -105,7 +124,7 @@ function prepSchedule() {
   for (let d = t; todo.some(o => !due[o.x.id]); d = addDays(d, 1)) {
     const cap = d > last ? 99 : (PREP_CAP[d.slice(5)] ?? 2);
     const ready = o => !o.x.after || (due[o.x.after] && addDays(due[o.x.after], o.x.gap || 1) <= d) || !tasks.some(y => y.id === o.x.after);
-    const pool = todo.filter(o => !due[o.x.id] && o.early <= d && ready(o) && !(o.x.nh && quietHolidays(d) && o.deadline > d))
+    const pool = todo.filter(o => !due[o.x.id] && o.early <= d && ready(o) && !(o.x.nh && (quietHolidays(d) || weekend(d)) && o.deadline > d))
       .sort((a, b) => a.deadline.localeCompare(b.deadline) || (b.x.j ?? 0) - (a.x.j ?? 0));
     for (const o of pool) {
       if ((used[d] || 0) >= cap) break;
@@ -118,7 +137,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "8";
+  const v = "9";
   const MOVED = {"2027-02-16": "2027-03-13", "2027-03-03": "2027-03-13", "2027-02-20": "2027-03-15", "2027-03-06": "2027-03-15", "2027-03-10": "2027-03-20", "2027-03-25": "2027-04-05", "2027-04-15": "2027-04-26", "2027-04-30": "2027-05-11", "2027-05-25": "2027-06-01"};   // retour le 11 mars
   if (localStorage.getItem(KEY + ":prepSeed") === v) return;
   let changed = false;
@@ -128,13 +147,16 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     if (!ex) { S.prep.push({id, cat, j, dl, nh: !!nh, after, gap, title, url: url || "", ...(fixed ? {due: fixed} : {}), updated: 1}); changed = true; }
     else if (!ex.deleted && !ex.due) { Object.assign(ex, {cat, j, dl, nh: !!nh, after, gap, title, url: url || ""}); changed = true; }
     else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
+    if (ex && !ex.deleted && !ex.done && PREP_OLD.includes(ex.title)) { ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, 1798543493762); changed = true; }
+    const cur = ex || S.prep.find(x => x.id === id);
+    if (PREP_NOTES[i] && !cur.deleted && !cur.done && !cur.note) { cur.note = PREP_NOTES[i]; changed = true; }
     if (ex && fixed && !ex.done && MOVED[ex.due] === fixed) { ex.due = fixed; ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, TRIP_STAMP); changed = true; }   // étape J-1 encore à l'ancienne date prévue
   });
   PREP_HABITS.forEach(([cat, title], i) => {
     const id = "habit-" + i;
     const ex = S.prep.find(x => x.id === id);
     if (!ex) { S.prep.push({id, cat, title, habit: true, updated: 1}); changed = true; }
-    else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }
+    else if (!ex.deleted && (PREP_FR.includes(ex.title) || PREP_OLD.includes(ex.title))) { ex.title = title; changed = true; }
   });
   localStorage.setItem(KEY + ":prepSeed", v);
   if (changed) persist();
