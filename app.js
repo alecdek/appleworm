@@ -1154,6 +1154,18 @@ if (!localStorage.getItem(KEY + ":sublets29")) {
   if (add.length) { S.places.push(...add); persist(); }
 }
 
+/* sublets contactés le 29 déc. 2026 (une fois ; un statut déjà changé à la main n'est pas touché) */
+if (!localStorage.getItem(KEY + ":sublets29c")) {
+  localStorage.setItem(KEY + ":sublets29c", "1");
+  let ch = false;
+  S.places.forEach(p => {
+    if (!p.deleted && p.status === "To check" && ["s29-ridgewood-short", "s29-midtown-west", "s29-park-slope"].includes(p.id)) {
+      p.status = "Contacted"; p.note = "✉️ Written on Dec 29.\n" + (p.note || ""); p.updated = Math.max((p.updated || 0) + 1, 1798572651213); ch = true;
+    }
+  });
+  if (ch) persist();
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
