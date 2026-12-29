@@ -26,8 +26,8 @@ const PREP_PLAN = [
   ["admin", 1, 0, "Online check-in + check baggage weight"],
   ["logement", 60, 28, "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)"],
   ["logement", 60, 28, "Join sublet sites/groups and set up alerts", "https://www.listingsproject.com/"],
-  ["logement", 50, 25, "Pin 10 listings on the Appleworm map"],
-  ["logement", 32, 12, "Message 10 sublets free from Feb 3: ask to visit between Jan 30 and Feb 2", ""],
+  ["logement", 50, 26, "Look at the 10 sublets pinned on the map (Dec 29 selection), keep your 6 favorites", "https://www.craigslist.org/search/area/newyork?cat=sub"],
+  ["logement", 28, 22, "Message 10 sublets free from Feb 3: ask to visit between Jan 30 and Feb 2", ""],
   ["logement", 20, 4, "Lock 6–8 sublet visits for Jan 30 → Feb 2, two a day, times + addresses in the calendar"],
   ["reseau", 60, 23, "Build a target list in People: 30 independent production companies in New York (starter list in the notes)"],
   ["reseau", 60, 22, "Update English CV, reel, website and LinkedIn (location: New York)"],
@@ -100,7 +100,14 @@ const PREP_PLAN = [
   ["logement", 0, 0, "Check out of the hostel before noon and move into the sublet (Feb 3 → Mar 11)", "", 0, "2027-02-03"],
 ];
 /* notes ajoutées aux tâches du plan (seulement si la note est vide) */
-const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
+const PREP_NOTES = {13: `Message to adapt (Craigslist: reply button; Listings Project: free account needed):
+
+Hi! I'm a recent Master's graduate from Paris, coming to New York for six weeks to meet film production companies. I travel light and I'll be out at meetings most days.
+I'm looking for a furnished room from February 3 to March 10 or 11, 2027. Is that possible for you, even if your dates are a little different?
+I land on January 29 and I'm staying at a hostel until February 3, so I can visit any time between January 30 and February 2. Happy to do a video call before that.
+What would the total be for those dates, with utilities and deposit? I'd like to sign a short written agreement after the visit.
+Thanks!`,
+  15: `Starter list (July start, sites checked Dec 29, 2026; the full list is in the doc « Boîtes de production à New York »):
 • 4th Row Films (docs): summer internship May → Aug, apply in February–March, info@4throwfilms.com
 • Maven Screen Media: internship program, internship@mavenpic.com
 • Gigantic Pictures: giganticpictures.intern@gmail.com
@@ -111,12 +118,12 @@ const PREP_NOTES = {15: `Starter list (July start, sites checked Dec 29, 2026; t
 Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
   ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
   ["events", "Find 1 event and add it to the calendar"],
-  ["logement", "10 min scanning housing listings"],
+  ["logement", "10 min scanning housing listings", "https://www.craigslist.org/search/area/newyork?cat=sub"],
 ];
 
 const PREP_FR = ["Vérifier le passeport : biométrique, valide 6 mois après le retour", "Choisir le statut : ESTA = 90 jours max et pas de travail payé ; au-delà ou pour être payé → visa (J-1, O-1…)", "Faire la demande d'ESTA (ou de visa) sur le site officiel uniquement", "Souscrire une assurance santé voyage qui couvre les frais médicaux aux USA", "Acheter les billets d'avion (aller + retour dans les 90 jours)", "Carte bancaire sans frais à l'étranger + prévenir la banque des dates", "eSIM ou forfait US (données + numéro américain pour les rendez-vous)", "Copies numériques des papiers (passeport, ESTA, assurance) dans le cloud", "Imprimer l'adresse du premier logement + le billet retour (douane)", "Enregistrement en ligne du vol + vérifier le poids des bagages", "Définir quartiers visés, budget loyer et dates (sublet 3 mois)", "S'inscrire aux sites/groupes de sublets et créer des alertes", "Épingler 10 annonces sur la carte Appleworm", "Contacter 5 propriétaires, demander une visite vidéo", "Réserver le logement (ou au moins les 2 premières semaines) — jamais de virement sans visite", "Lister 30 personnes à contacter dans l'onglet « À contacter » (prods, réals, techniciens, agents)", "Mettre à jour CV anglais, showreel, site et LinkedIn (localisation : New York)", "Écrire un message d'approche court en anglais (qui je suis / ce que je demande / ce que j'offre)", "Demander à mon réseau en France des présentations à des gens de NYC", "Première vague : 10 messages de prise de contact", "Cartes de visite / QR code vers le showreel", "Deuxième vague : 10 messages + relances de la première", "Adhérer à 1–2 réseaux pros (The Gotham, communauté française du cinéma à NYC…)", "Caler 5 cafés / visios pour la première semaine sur place", "Relancer tous les « contactés » sans réponse", "Confirmer les RDV de la première semaine (date, lieu épinglé)", "S'abonner aux newsletters : Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "Repérer les festivals pendant le séjour et les mettre dans l'agenda", "Repérer les projections gratuites / RSVP (bibliothèques, L'Alliance, écoles de cinéma)", "S'inscrire aux événements qui demandent un RSVP (onglet Agenda : ceux qui tremblent)", "Préparer la première semaine : 1 événement réseau + 2 projections", "Inventaire du matos vidéo + liste de ce qui manque", "Factures / liste de série du matériel pour la douane (carnet ATA si usage pro)", "Assurance du matériel à l'étranger", "Adaptateurs US, chargeurs, cartes mémoire, disque de sauvegarde", "Batteries lithium : en cabine uniquement, vérifier les Wh autorisés", "Tester tout le matos, nettoyer capteurs et objectifs", "Charger toutes les batteries, formater les cartes", "Fixer le budget total et les dates dans Appleworm (⚙)", "Prévoir la caution et le premier loyer + une réserve d'urgence", "Retirer un peu de dollars pour l'arrivée (MetroCard/OMNY, taxi)", "Envoyer 2 messages de prise de contact", "Faire 1 relance", "Repérer 1 événement et l'ajouter à l'agenda", "10 min de veille sur les annonces de logement"];   // anciens titres français (pour les traduire)
@@ -155,7 +162,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "13";
+  const v = "14";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
@@ -172,10 +179,11 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     if (PREP_NOTES[i] && !cur.deleted && !cur.done && (!cur.note || /^Starter list \((sites )?checked Dec 29/.test(cur.note) && cur.note.endsWith("Rooftop Films)."))) { cur.note = PREP_NOTES[i]; changed = true; }
     if (ex && fixed && !ex.done && OLD_DUE[i]?.includes(String(ex.due).slice(5))) { ex.due = fixed; ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, TRIP_STAMP); changed = true; }   // étape J-1 encore à l'ancienne date prévue
   });
-  PREP_HABITS.forEach(([cat, title], i) => {
+  PREP_HABITS.forEach(([cat, title, url], i) => {
     const id = "habit-" + i;
     const ex = S.prep.find(x => x.id === id);
-    if (!ex) { S.prep.push({id, cat, title, habit: true, updated: 1}); changed = true; }
+    if (!ex) { S.prep.push({id, cat, title, ...(url ? {url} : {}), habit: true, updated: 1}); changed = true; }
+    else if (url && !ex.deleted && !ex.url) { ex.url = url; changed = true; }
     else if (!ex.deleted && (PREP_FR.includes(ex.title) || PREP_OLD.includes(ex.title))) { ex.title = title; changed = true; }
   });
   localStorage.setItem(KEY + ":prepSeed", v);
