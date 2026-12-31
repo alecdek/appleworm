@@ -86,7 +86,7 @@ const PREP_PLAN = [
   ["j1", 0, 0, "Apply to the 4th Row Films summer internship (applications Feb–March, runs May → Aug)", "https://www.4throwfilms.com/internships", 0, "2027-02-10"],
   // billets : dates de mise en vente relevées le 29 déc. 2026
   ["events", 0, 0, "🎟️ Book Animation First, Feb 2–7 (on sale now) + RSVP the free pro panel and Speak/Easy on Feb 4", "https://lallianceny.org/animation-first-schedule-2027/", 0, "2026-12-30"],
-  ["events", 0, 0, "🎟️ Reserve LitFilm on Jan 30 (free, reservation required): check if it is open", "https://www.bklynlibrary.org/litfilm", 0, "2027-01-04"],
+  ["events", 0, 0, "🎟️ Reserve 3 free LitFilm seats (open now): Siri Hustvedt Jan 30, Steal This Story + Edward Said Jan 31", "https://www.bklynlibrary.org/litfilm", 0, "2027-01-04"],
   ["events", 0, 0, "Check the Rendez-Vous with French Cinema line-up and the exact on-sale date (last year: Jan 29)", "https://www.filmlinc.org/", 0, "2027-01-28"],
   ["events", 0, 0, "Winter Film Festival: register for the free parties, mixers and sessions (Feb 24–28)", "https://winterfilmfest.org/", 0, "2027-02-08"],
   ["events", 0, 0, "🎟️ Doc Fortnight at MoMA: first tickets at 10:30 AM (each screening goes on sale 7 days before)", "https://www.moma.org/calendar/film", 0, "2027-02-18"],
@@ -122,7 +122,7 @@ Thanks!`,
 Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)", "Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["🎟️ Reserve LitFilm on Jan 30 (free, reservation required): check if it is open", "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)", "Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
   ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
@@ -166,7 +166,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "16";
+  const v = "17";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};

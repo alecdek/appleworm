@@ -1288,6 +1288,38 @@ if (!localStorage.getItem(KEY + ":briceNJ")) {
   }
 }
 
+/* LitFilm (Brooklyn Public Library), choisi le 31 déc. 2026 : trois séances, à la place de « Talking Story » (une fois) */
+if (!localStorage.getItem(KEY + ":litfilm3")) {
+  localStorage.setItem(KEY + ":litfilm3", "1");
+  const at = 1798722000000, lib = {type: "Screening", address: "Central Library, Dweck Center, 10 Grand Army Plaza, Brooklyn", lat: 40.6725, lng: -73.9683, reg: "yes", updated: at};
+  const tip = "Free, reservation required. Be early: empty reserved seats are given away 10 minutes before the start.";
+  const put = e => {
+    const i = S.events.findIndex(x => x.id === e.id);
+    if (i < 0) S.events.push({...lib, ...e});
+    else if ((S.events[i].updated || 0) < at) S.events[i] = {...lib, ...e, ...(S.events[i].registered && e.id !== "sugg-bpl-litfilm" ? {registered: true} : {})};
+  };
+  put({id: "litfilm-siri", title: "LitFilm: “Siri Hustvedt: Dance Around the Self”", date: "2027-01-30", time: "19:30", end: "21:30",
+    url: "https://www.bklynlibrary.org/calendar/litfilm-2027-siri-central-library-dweck-20270130-0730pm", note: "Introduced by Siri Hustvedt herself. " + tip});
+  put({id: "sugg-bpl-litfilm", title: "LitFilm: “Steal This Story, Please!” + talkback", date: "2027-01-31", time: "17:00", end: "19:00",
+    url: "https://www.bklynlibrary.org/calendar/litfilm-2027-steal-story-central-library-dweck-20270131-0500pm",
+    note: "⭐ Talkback with Amy Goodman and the directors, Tia Lessin and Carl Deal. They produce their own films (Elsewhere Films, Brooklyn): go and say hello. https://elsewherefilms.org/about\n" + tip});
+  put({id: "litfilm-said", title: "LitFilm: “Edward Said: Between Worlds” + talkback", date: "2027-01-31", time: "19:15", end: "21:15",
+    url: "https://www.bklynlibrary.org/litfilm", note: "Same room, right after “Steal This Story, Please!”. " + tip});
+  persist();
+}
+
+/* Writing Under the Influence (Meetup, Ridgewood) : tous les mardis du séjour sauf le 2 mars, déjà pris (une fois) */
+if (!localStorage.getItem(KEY + ":wuti1")) {
+  localStorage.setItem(KEY + ":wuti1", "1");
+  ["2027-02-02|318011933", "2027-02-09|pzcxptykcdbmb", "2027-02-16|pzcxptykcdbvb", "2027-02-23|pzcxptykcdbfc", "2027-03-09|pzcxptykcfbmb"].forEach(x => {
+    const [date, ref] = x.split("|"), id = "wuti-" + date;
+    if (!S.events.some(e => e.id === id)) S.events.push({id, title: "✍️ Writing Under the Influence — The Keep", date, time: "19:30", end: "21:30", type: "Networking night",
+      address: "The Keep, 205 Cypress Ave, Ridgewood, Queens", lat: 40.7083, lng: -73.9196, url: "https://www.meetup.com/writing-under-influence/events/" + ref + "/", reg: "yes",
+      note: "Writers' night at a bar: 20-minute writing sprints with breaks, on your own project or a prompt. Free, RSVP on Meetup. Drinks are cash only. 21+: bring your passport.", updated: 1798722000000});
+  });
+  persist();
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
