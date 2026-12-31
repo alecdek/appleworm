@@ -1204,6 +1204,21 @@ if (!localStorage.getItem(KEY + ":estaPaid")) {
   persist();
 }
 
+/* assurance santé Heymondo prise le 31 déc. 2026 : dépense + tâche cochée (une fois) */
+if (!localStorage.getItem(KEY + ":insurPaid")) {
+  localStorage.setItem(KEY + ":insurPaid", "1");
+  const stamp = 1798718400000;
+  if (!S.expenses.some(e => e.id === "exp-insurance" || !e.deleted && /heymondo/i.test(e.note || "")))
+    S.expenses.push({id: "exp-insurance", date: "2026-12-31", currency: "EUR", amount: 112, cat: "autre", spread: 1, note: "Heymondo travel insurance (Tranquillité, Jan 29 → Mar 12)", updated: stamp});
+  const tk = S.prep.find(x => x.id === "plan-3" && !x.deleted);
+  if (tk) {
+    if (!tk.done) { tk.done = true; tk.doneOn = "2026-12-31"; }
+    tk.note = "Bought on Dec 31: Jan 29 → Mar 12, €600,000 medical cover in the US.\nIn an emergency call Heymondo BEFORE paying for care: +33 5 49 16 36 68 (24/7), or use their app. Contract in « Projet New York » > Assurance.";
+    tk.updated = Math.max((tk.updated || 0) + 1, stamp);
+  }
+  persist();
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
