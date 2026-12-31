@@ -1247,6 +1247,18 @@ if (!localStorage.getItem(KEY + ":fiafBooked")) {
   persist();
 }
 
+/* ESTA approuvée le 31 déc. 2026 : tâche cochée (une fois) */
+if (!localStorage.getItem(KEY + ":estaOk")) {
+  localStorage.setItem(KEY + ":estaOk", "1");
+  const tk = S.prep.find(x => x.id === "esta-status" && !x.deleted);
+  if (tk) {
+    if (!tk.done) { tk.done = true; tk.doneOn = "2026-12-31"; }
+    tk.note = "Approved on Dec 31, 2026, valid until Dec 31, 2028 (90 days max per stay). Saved in « Projet New York » > ESTA, with a PDF to print.\nA new passport means a new ESTA.";
+    tk.updated = Math.max((tk.updated || 0) + 1, 1798724400000);
+    persist();
+  }
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
