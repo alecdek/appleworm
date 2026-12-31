@@ -1278,6 +1278,16 @@ if (!localStorage.getItem(KEY + ":fiafBooked2")) {
   persist();
 }
 
+/* chambre dans une famille française (New Jersey), contactée le 31 déc. 2026 (une fois) */
+if (!localStorage.getItem(KEY + ":briceNJ")) {
+  localStorage.setItem(KEY + ":briceNJ", "1");
+  if (!S.places.some(p => p.id === "s31-nj-family")) {
+    S.places.push({id: "s31-nj-family", kind: "logement", name: "Room with a French family (Brice) — New Jersey", status: "Contacted", address: "", url: "https://www.facebook.com/groups/750177135050925/search/?q=chambre%20new%20jersey%20bus%20time%20square",
+      note: "✉️ Written on Dec 31 (Facebook).\nFree Feb 1 → Apr 2, so it fits Feb 3 → Mar 11. Bus 50 m away, 10–15 min to Times Square (his words).\nTo ask: total price and deposit, town, bus line and late-night service, furnished, wifi, kitchen, laundry. Visit between Jan 30 and Feb 2, no payment before that.", updated: 1798726800000});
+    persist();
+  }
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
