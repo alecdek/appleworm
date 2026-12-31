@@ -17,7 +17,7 @@ const PREP_PLAN = [
   ["admin", 60, 30, "Check passport: biometric, valid 6 months past return"],
   ["admin", 60, 18, "Free J-1 eligibility review with a Paris sponsor (Parenthèse, CIEE France): start by July 16, 2027, how many weeks for the file?", "", 1],
   ["admin", 60, 29, "Apply for the ESTA now, on the official site only (approved well before Jan 29)", "https://esta.cbp.dhs.gov/"],
-  ["admin", 60, 14, "Get travel health insurance that covers US medical costs"],
+  ["admin", 60, 14, "Buy the Heymondo travel insurance (Tranquillité): Jan 29 → Mar 12", "https://heymondo.fr/assurance-voyage/etats-unis/", 0, "2027-01-02"],
   ["admin", 60, 28, "Round trip booked: Jan 29 → Mar 11, 2027"],
   ["admin", 40, 12, "No-fee card abroad + tell the bank your dates"],
   ["admin", 21, 3, "US eSIM or plan (data + a US number for meetings)"],
@@ -100,7 +100,11 @@ const PREP_PLAN = [
   ["logement", 0, 0, "Check out of the hostel before noon and move into the sublet (Feb 3 → Mar 11)", "", 0, "2027-02-03"],
 ];
 /* notes ajoutées aux tâches du plan (seulement si la note est vide) */
-const PREP_NOTES = {13: `Message to adapt (Craigslist: reply button; Listings Project: free account needed):
+const PREP_NOTES = {3: `The Condor insurance does not cover medical costs.
+Quote: United States, January 29 → March 12, 2027 (43 days), 1 adult, Tranquillité plan (about €90 expected).
+Check before paying: medical cover €600,000, no medical excess in the US, exclusions, and personal liability (low, about €100,000).
+Then save the certificate in « Projet New York » > Assurance and keep the 24/7 emergency number on your phone.`,
+  13: `Message to adapt (Craigslist: reply button; Listings Project: free account needed):
 
 Hi! I'm a recent Master's graduate from Paris, coming to New York for six weeks to meet film production companies. I travel light and I'll be out at meetings most days.
 I'm looking for a furnished room from February 3 to March 10 or 11, 2027. Is that possible for you, even if your dates are a little different?
@@ -162,7 +166,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "14";
+  const v = "15";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
@@ -175,6 +179,7 @@ function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes
     else if (!ex.deleted && !ex.due) { Object.assign(ex, {cat, j, dl, nh: !!nh, after, gap, title, url: url || ""}); changed = true; }
     else if (!ex.deleted && PREP_FR.includes(ex.title)) { ex.title = title; changed = true; }   // date fixée à la main : on traduit seulement
     if (ex && !ex.deleted && !ex.done && PREP_OLD.includes(ex.title)) { ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, 1798543493762); changed = true; }
+    if (i === 3 && ex && !ex.deleted && !ex.done && !(ex.due && ex.due !== fixed)) { ex.title = title; ex.url = url; ex.due = fixed; ex.updated = Math.max((ex.updated || 0) + 1, 1798714000000); changed = true; }   // assurance santé choisie le 31 déc. : Heymondo, à prendre vite
     const cur = ex || S.prep.find(x => x.id === id);
     if (PREP_NOTES[i] && !cur.deleted && !cur.done && (!cur.note || /^Starter list \((sites )?checked Dec 29/.test(cur.note) && cur.note.endsWith("Rooftop Films)."))) { cur.note = PREP_NOTES[i]; changed = true; }
     if (ex && fixed && !ex.done && OLD_DUE[i]?.includes(String(ex.due).slice(5))) { ex.due = fixed; ex.title = title; ex.updated = Math.max((ex.updated || 0) + 1, TRIP_STAMP); changed = true; }   // étape J-1 encore à l'ancienne date prévue

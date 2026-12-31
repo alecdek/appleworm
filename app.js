@@ -782,7 +782,8 @@ function renderBudget() {
   const spentBeforeToday = Object.entries(al).filter(([d]) => d < t).reduce((a, [, v]) => a + v, 0);
   const todayBudget = Math.max(0, (total - spentBeforeToday) / daysLeftIncl);
   const spentToDate = Object.entries(al).filter(([d]) => d <= t).reduce((a, [, v]) => a + v, 0);
-  const todaySpent = al[t] || 0, avg = elapsed ? spentToDate / elapsed : 0, proj = avg * nDays;
+  const todaySpent = al[t] || 0, preTrip = Object.entries(al).filter(([d]) => d < s.start).reduce((a, [, v]) => a + v, 0),   // payé avant le départ (vol…) : compté une fois, pas dans la moyenne par jour
+    avg = elapsed ? (spentToDate - preTrip) / elapsed : 0, proj = avg * nDays + preTrip;
   void left;
   $("#budget-stats").innerHTML = `
     <div class="card stat"><div class="k">Today</div><div class="ring-wrap">${ring(todayBudget ? todaySpent / todayBudget : 0, todaySpent > todayBudget ? "var(--red)" : "var(--lime)")}
@@ -1166,6 +1167,14 @@ if (!localStorage.getItem(KEY + ":sublets29")) {
   });
   if (ch) persist();
 });
+
+/* vol Condor payé le 28 déc. 2026 (ajouté une fois, sauf si un vol est déjà noté ; supprimé, il ne revient pas) */
+if (!localStorage.getItem(KEY + ":flightExp")) {
+  localStorage.setItem(KEY + ":flightExp", "1");
+  if (!S.expenses.some(e => e.id === "exp-flight" || !e.deleted && (Math.abs(+e.amount - 607.96) < 1 || /condor|flight|avion/i.test(e.note || "")))) {
+    S.expenses.push({id: "exp-flight", date: "2026-12-28", currency: "EUR", amount: 607.96, cat: "transport", spread: 1, note: "Condor flights Paris ⇄ New York (23 kg bag and Condor insurance included)", updated: 1798714000000}); persist();
+  }
+}
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
