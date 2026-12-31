@@ -1259,6 +1259,25 @@ if (!localStorage.getItem(KEY + ":estaOk")) {
   }
 }
 
+/* L'Alliance New York : 2 billets gratuits de plus pour le 7 février (une fois) */
+if (!localStorage.getItem(KEY + ":fiafBooked2")) {
+  localStorage.setItem(KEY + ":fiafBooked2", "1");
+  const stamp = 1798725600000, tk4 = "\nTicket (QR code) in « Projet New York » > Billets, and in Gmail.";
+  const at = {address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, reg: "yes", registered: true, date: "2027-02-07", updated: stamp};
+  [
+    {...at, id: "fiaf-student-shorts", title: "Student Shorts Program", time: "10:15", end: "11:45", type: "Screening",
+      url: "https://lallianceny.org/event/student-films-2027-competition-af27/", note: "Free, booked. Le Skyroom, 8th floor. Selection from the student competition: Gobelins, CalArts, Pratt, SVA, USC…" + tk4},
+    {...at, id: "fiaf-wolf", title: "First Look: The Wolf (Benjamin Massoubre)", time: "15:45", end: "17:00", type: "Masterclass / talk",
+      url: "https://lallianceny.org/event/the-wolf/", note: "Free, booked. Le Skyroom, 8th floor. The director presents the making of his new film: a shepherd's vendetta against a wolf." + tk4}
+  ].forEach(e => { if (!S.events.some(x => x.id === e.id)) S.events.push(e); });
+  const af = S.events.find(e => e.id === "sugg-animation-first" && !e.deleted);
+  if (af && /^Booked: Feb 4 pro panel/.test(af.note || "")) {
+    af.note = "Booked: Feb 4 pro panel + Speak/Easy; Feb 7 student shorts, Starseed and The Wolf. Not booked: opening (Feb 2, Persepolis), centerpiece (Feb 5) and closing (Feb 7), paid, each with a reception or party.";
+    af.updated = Math.max((af.updated || 0) + 1, stamp);
+  }
+  persist();
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
