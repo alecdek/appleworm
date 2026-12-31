@@ -770,7 +770,7 @@ function ring(frac, color, size = 74) {
 function budgetToday() {
   const s = S.settings, t = today(), al = allocations(), total = +s.total || 0, nDays = daysBetween(s.start, s.end) + 1;
   const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
-  const before = Object.entries(al).filter(([d]) => d < t).reduce((a, [, v]) => a + v, 0);
+  const before = Object.entries(al).filter(([d]) => d !== t).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir
   return {daily: total / nDays, avail: Math.max(0, (total - before) / daysLeftIncl), spent: al[t] || 0};
 }
 function renderBudget() {
@@ -779,8 +779,8 @@ function renderBudget() {
   const spent = Object.values(al).reduce((a, b) => a + b, 0);
   const elapsed = Math.min(nDays, Math.max(0, daysBetween(s.start, t) + 1)), left = Math.max(1, nDays - Math.max(0, elapsed - (al[t] ? 1 : 0)));
   const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
-  const spentBeforeToday = Object.entries(al).filter(([d]) => d < t).reduce((a, [, v]) => a + v, 0);
-  const todayBudget = Math.max(0, (total - spentBeforeToday) / daysLeftIncl);
+  const committed = Object.entries(al).filter(([d]) => d !== t).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir (solde de l'auberge…)
+  const todayBudget = Math.max(0, (total - committed) / daysLeftIncl);
   const spentToDate = Object.entries(al).filter(([d]) => d <= t).reduce((a, [, v]) => a + v, 0);
   const todaySpent = al[t] || 0, preTrip = Object.entries(al).filter(([d]) => d < s.start).reduce((a, [, v]) => a + v, 0),   // payé avant le départ (vol…) : compté une fois, pas dans la moyenne par jour
     avg = elapsed ? (spentToDate - preTrip) / elapsed : 0, proj = avg * nDays + preTrip;
@@ -1174,6 +1174,21 @@ if (!localStorage.getItem(KEY + ":flightExp")) {
   if (!S.expenses.some(e => e.id === "exp-flight" || !e.deleted && (Math.abs(+e.amount - 607.96) < 1 || /condor|flight|avion/i.test(e.note || "")))) {
     S.expenses.push({id: "exp-flight", date: "2026-12-28", currency: "EUR", amount: 607.96, cat: "transport", spread: 1, note: "Condor flights Paris ⇄ New York (23 kg bag and Condor insurance included)", updated: 1798714000000}); persist();
   }
+}
+
+/* auberge réservée le 31 déc. 2026 : acompte payé + solde à régler sur place, tâche cochée, événement confirmé (une fois) */
+if (!localStorage.getItem(KEY + ":hostelBooked")) {
+  localStorage.setItem(KEY + ":hostelBooked", "1");
+  const stamp = 1798714500000, up = x => x.updated = Math.max((x.updated || 0) + 1, stamp);
+  if (!S.expenses.some(e => /^exp-hostel/.test(e.id) || !e.deleted && /hostel/i.test(e.note || ""))) S.expenses.push(
+    {id: "exp-hostel-deposit", date: "2026-12-31", currency: "EUR", amount: 33.42, cat: "loyer", spread: 1, note: "Chelsea International Hostel: deposit paid online", updated: stamp},
+    {id: "exp-hostel-balance", date: "2027-01-29", currency: "USD", amount: 209.72, cat: "loyer", spread: 5, note: "Chelsea International Hostel: balance to pay at the desk, 5 nights, taxes included", updated: stamp});
+  const ev = S.events.find(e => e.id === "sugg-hostel" && !e.deleted);
+  if (ev) { ev.registered = true; ev.url = "https://www.chelseahostel.com/"; up(ev);
+    ev.note = "Booked on Dec 31 (Hostelworld): bed in a 4-bed male dorm with bathroom. Deposit paid, $209.72 left to pay at the desk (card or cash).\nFree cancellation until Jan 27, 4:59 AM New York time (so Jan 26 at the latest, to be safe).\nCheck-in from 3 PM, check-out by noon, desk open 24 h. Bring your passport, a medium/large padlock and toiletries; linen and one towel are provided. 14 nights max in 30 days, no breakfast.\nFrom JFK: AirTrain to Jamaica, then E train to 23rd St."; }
+  const tk = S.prep.find(x => !x.deleted && !x.done && /^Book Chelsea International Hostel/.test(x.title || ""));
+  if (tk) { tk.done = true; tk.doneOn = "2026-12-31"; up(tk); }
+  persist();
 }
 
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
