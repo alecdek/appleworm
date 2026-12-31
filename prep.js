@@ -130,6 +130,115 @@ const PREP_HABITS = [
   ["logement", "10 min scanning housing listings", "https://www.craigslist.org/search/area/newyork?cat=sub"],
 ];
 
+/* ---- tâches quotidiennes précises : un secteur et deux boîtes par jour, une vraie relance, une source différente
+   (liste relevée le 29 déc. 2026, voir le doc des boîtes ; un titre modifié à la main n'est jamais remplacé) */
+const PRODS = {
+  indie: {n: "indie fiction", l: [
+    ["Maven Screen Media", "films, series, theater · internship@mavenpic.com", "https://www.mavenscreenmedia.com/contact"],
+    ["Gigantic Pictures", "indie films, W 25th St · giganticpictures.intern@gmail.com", "https://www.giganticpictures.com/"],
+    ["The Department of Motion Pictures", "auteur films, Brooklyn · info@thedofmp.com", "https://departmentofmotionpictures.com/contact-us/"],
+    ["Animal Kingdom", "films and series · +1 212 206 1801", "https://animalkingdom.nyc/contact/"],
+    ["Wavelength", "films, branded content, Brooklyn · form on their site", "https://www.wavelengthproductions.com/contact"],
+    ["Dream Three", "films, series, stage · careers page", "https://www.dreamthree.com/careers"],
+    ["Washington Square Films", "films, series, commercials · contact on their site", "https://wsfilms.com/about/"],
+    ["Level Forward", "socially engaged films and theater · contact on their site", "https://www.levelforward.co/about"],
+    ["Rathaus", "production, Brooklyn and Detroit · contact on their site", "https://www.rathausfilms.com/"],
+    ["Likely Story", "“Eternal Sunshine”, “Enough Said” · no unsolicited scripts: ask for a coffee only", "https://www.likely-story.com/contact.html"]]},
+  docs: {n: "documentary", l: [
+    ["4th Row Films", "features, summer internship · info@4throwfilms.com", "https://www.4throwfilms.com/internships"],
+    ["Rooftop Films", "festival and production support, Brooklyn · info@rooftopfilms.com", "https://rooftopfilms.com/"],
+    ["Loki Films", "Heidi Ewing and Rachel Grady, DUMBO · form on their site", "https://lokifilms.com/contact/"],
+    ["Motto Pictures", "production and financing, 68 Jay St, Brooklyn · contact on their site", "https://www.mottopictures.com/"],
+    ["Elsewhere Films", "Tia Lessin and Carl Deal, Brooklyn · they are at LitFilm on Jan 31", "https://elsewherefilms.org/about"],
+    ["Story Syndicate", "films and series, Brooklyn · contact on their site", "https://www.storysyndicate.com/"],
+    ["Jigsaw Productions", "Alex Gibney's company · +1 212 352 3010", "https://www.jigsawprods.com/contact/"],
+    ["Firelight Films", "films and filmmaker support, Harlem · +1 212 222 1068", "https://www.firelightmedia.tv/"],
+    ["Steeplechase Films", "Ric Burns, history films · mail@steeplechasefilms.com", "https://www.ricburns.com/contact"],
+    ["Insignia Films", "history and current affairs · contact on their site", "https://insigniafilms.com/"],
+    ["Fork Films", "socially engaged films, E 21st St · contact on their site", "https://www.forkfilms.com/"],
+    ["Stick Figure Productions", "films and series, W 45th St · contact on their site", "https://www.stickfigureproductions.com/"],
+    ["Pennebaker Hegedus Films", "direct cinema, W 91st St · contact on their site", "https://phfilms.com/"],
+    ["Meerkat Media", "filmmakers' cooperative · contact on their site", "https://meerkatmedia.org/"],
+    ["UnionDocs", "documentary art center, Ridgewood · contact on their site", "https://uniondocs.org/"],
+    ["Kunhardt Films", "portraits and series, north of the city · contact on their site", "https://kunhardtfilms.com/"]]},
+  brand: {n: "commercials & branded content", l: [
+    ["Park Pictures", "commercials, films, series, Fifth Ave · jobs@parkpictures.com", "https://parkpictures.com/contact"],
+    ["RadicalMedia", "commercials, films, series, Hudson St · careers@radicalmedia.com", "https://www.radicalmedia.com/"],
+    ["Smuggler", "commercials, music videos, films · contact on their site", "https://smugglersite.com/"],
+    ["Hungry Man", "commercials, 7th Ave · +1 212 625 5600", "https://hungryman.com/contact"],
+    ["Epoch Films", "commercials, 5th Ave · contact on their site", "https://epochfilms.com/"],
+    ["Station Film", "commercials, W 30th St · contact on their site", "https://stationfilm.com/"],
+    ["Supply & Demand", "commercials, Broadway · contact on their site", "https://www.supplyanddemand.tv/"],
+    ["1stAveMachine", "commercials, VFX, animation, Brooklyn · contact on their site", "https://www.1stavemachine.com/"],
+    ["BUCK", "animation and design, Brooklyn · contact on their site", "https://www.buck.co/"],
+    ["Psyop", "animation, commercials · contact on their site", "https://www.psyop.com/contact/"]]},
+  tv: {n: "TV & animation", l: [
+    ["Left/Right", "docuseries and TV, W 19th St · contact on their site", "https://www.leftright.tv/"],
+    ["Broadway Video", "comedy, founded by Lorne Michaels · contact on their site", "https://www.broadwayvideo.com/"],
+    ["Tribeca Studios", "films, branded content, Greenwich St · jobs and internships page", "https://tribecafilm.com/festival/careers"],
+    ["BRIC", "media and arts nonprofit, Brooklyn · bric@bricartsmedia.org", "https://bricartsmedia.org/"],
+    ["Augenblick Studios", "animation, Brooklyn · +1 718 855 9226", "https://www.augenblickstudios.com/"],
+    ["Sharp Entertainment", "unscripted TV · +1 212 784 7770", "https://sharpentertainment.com/contact/"],
+    ["The WNET Group", "public television · careers page", "https://www.wnet.org/careers/"],
+    ["Sesame Workshop", "children's programs, Broadway · contact on their site", "https://sesameworkshop.org/"]]},
+  dist: {n: "distribution", l: [
+    ["Oscilloscope", "indie distributor, Brooklyn · contact on their site", "https://oscilloscope.net/"],
+    ["Magnolia Pictures", "distributor, W 27th St · +1 212 924 6701", "https://www.magnoliapictures.com/contact"],
+    ["A24", "production and distribution · job board", "https://job-boards.greenhouse.io/a24"],
+    ["NEON", "distribution and production · job board", "https://apply.workable.com/neon-rated/"]]}};
+const PROD_WEEK = ["indie", "docs", "brand", "indie", "docs", "tv", "dist"];
+const PROD_MORE = [   // toute la liste est contactée : où trouver de nouveaux noms
+  ["in the end credits of 2 recent indie films shot in New York", "", "indie fiction"], ["in the City's directory of production companies", "https://www.nyc.gov/site/mome/industries/production-companies.page", "all kinds"],
+  ["in the NYWIFT job listings", "https://www.nywift.org/jobs/", "film and TV"], ["in the Winter Film Festival line-up", "https://winterfilmfest.org/", "indie films"], ["among the films Rooftop Films has supported", "https://rooftopfilms.com/", "documentary and indie"]];
+const EVENT_DAYS = [
+  ["a screening with a Q&A at Film at Lincoln Center", "https://www.filmlinc.org/"], ["a writers' event at WGA East (check non-members can come)", "https://www.wgaeast.org/upcoming-events/"],
+  ["a free screening or talk at Brooklyn Public Library", "https://discover.bklynlibrary.org/?event=true"], ["a documentary night at UnionDocs, Ridgewood", "https://uniondocs.org/"],
+  ["a filmmakers' meetup", "https://www.meetup.com/find/?keywords=filmmakers&location=us--ny--New%20York"], ["a French film event at L'Alliance New York", "https://lallianceny.org/events/"],
+  ["a panel or mixer at NYWIFT (women in film, open events)", "https://www.nywift.org/events/"], ["a screening or class at BRIC, Brooklyn", "https://bricartsmedia.org/"], ["a screening with guests at Metrograph", "https://metrograph.com/"]];
+const HOUSE_DAYS = [["Craigslist sublets", "https://www.craigslist.org/search/area/newyork?cat=sub"], ["Listings Project", "https://www.listingsproject.com/"],
+  ["Craigslist sublets", "https://www.craigslist.org/search/area/newyork?cat=sub"], ["the Facebook group « Les Français de New York »", "https://www.facebook.com/groups/750177135050925/"]];
+const prodFind = n => { for (const k in PRODS) { const c = PRODS[k].l.find(x => x[0] === n); if (c) return {k, sector: PRODS[k].n, c}; } };
+const dayNo = t => Math.max(0, daysBetween("2026-12-31", t));
+const cutTxt = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+function prodPick(t) {   // deux boîtes jamais cochées ni déjà contactées dans « People », dans le secteur du jour (ou le suivant s'il est épuisé)
+  const h = S.prep.find(x => x.id === "habit-0"), low = s => String(s || "").trim().toLowerCase();
+  const seen = new Set(Object.values(h?.log || {}).flatMap(x => x.n || []).map(low));
+  live(S.people).forEach(p => { if (p.status !== "todo") { seen.add(low(p.company)); seen.add(low(p.name)); } });
+  for (let i = 0; i < PROD_WEEK.length; i++) {
+    const sec = PRODS[PROD_WEEK[(dayNo(t) + i) % PROD_WEEK.length]], l = sec.l.filter(c => !seen.has(low(c[0]))).slice(0, 2);
+    if (l.length) return {sec, l};
+  }
+  return null;
+}
+function habitDay(x, t = today()) {   // {title, sub, links, n} du jour, ou null si la tâche n'est pas (ou plus) une des quatre du plan
+  const i = PREP_HABITS.findIndex((h, k) => x.id === "habit-" + k && x.title === h[1]); if (i < 0) return null;
+  const old = x.log?.[t]; if (old) return {title: old.title, links: [], n: old.n || []};
+  const d = dayNo(t);
+  if (i === 0) {
+    const p = prodPick(t);
+    if (!p) { const m = PROD_MORE[d % PROD_MORE.length]; return {title: `Contact 2 new companies (${m[2]}): find them ${m[0]}`, links: m[1] ? [["source", m[1]]] : [], n: []}; }
+    return {title: `Contact ${p.l.length} ${p.sec.n} ${p.l.length > 1 ? "companies" : "company"}: ${p.l.map(c => c[0]).join(" + ")}`, sub: p.l.map(c => c[0] + ": " + c[1]), links: p.l.map(c => [c[0], c[2]]), n: p.l.map(c => c[0])};
+  }
+  if (i === 1) {
+    const mine = x.log || {}, last = n => Object.keys(mine).filter(k => (mine[k].n || []).includes(n)).sort().pop();
+    const age = u => u > 1e12 ? daysBetween(ymd(new Date(u)), t) : 0, opts = [];
+    const pe = live(S.people).filter(p => ["sent", "followup"].includes(p.status) && !p.due && age(p.updated) >= 5 && !(last(p.name) && daysBetween(last(p.name), t) < 7)).sort((a, b) => a.updated - b.updated)[0];
+    if (pe) opts.push({title: `Follow up with ${pe.name}${pe.company ? " at " + pe.company : ""}`, sub: [`No news for ${age(pe.updated)} days${pe.role ? " · " + pe.role : ""}`], links: [], n: [pe.name]});
+    const sent = S.prep.find(y => y.id === "habit-0")?.log || {};
+    const co = Object.keys(sent).sort().filter(k => daysBetween(k, t) >= 7).flatMap(k => (sent[k].n || []).map(n => [n, k])).find(([n]) => !last(n) && prodFind(n));
+    if (co) { const f = prodFind(co[0]); opts.push({title: `Follow up with ${co[0]} (${f.sector})`, sub: [`First contact on ${fmtDay(co[1])} · ${f.c[1]}`], links: [[co[0], f.c[2]]], n: [co[0]]}); }
+    const homes = live(S.places).filter(p => p.kind === "logement");
+    const ho = !homes.some(p => p.status === "Chosen ✓") && homes.filter(p => p.status === "Contacted" && age(p.updated) >= 7 && !(last(p.name) && daysBetween(last(p.name), t) < 5)).sort((a, b) => a.updated - b.updated)[0];
+    if (ho) opts.push({title: `Follow up on housing: ${cutTxt(ho.name, 60)}`, sub: [`No news for ${age(ho.updated)} days: is it still free?`], links: ho.url ? [["listing", ho.url]] : [], n: [ho.name]});
+    if (opts.length) return opts[d % opts.length];
+    const h0 = S.prep.find(y => y.id === "habit-0"), nm = h0?.log?.[t]?.n?.[0] || prodPick(t)?.l[0][0], f = nm && prodFind(nm);
+    return f ? {title: `Nobody to chase yet: find a producer's name at ${nm} (${f.sector})`, sub: ["A message to a named person gets more answers than a general address."], links: [[nm, f.c[2]]], n: []} : null;
+  }
+  if (i === 2) { const e = EVENT_DAYS[d % EVENT_DAYS.length]; return {title: `Find 1 event and add it to the calendar: ${e[0]}`, links: [["calendar", e[1]]], n: []}; }
+  const m = HOUSE_DAYS[d % HOUSE_DAYS.length]; return {title: `10 min scanning ${m[0]}: $1,300/month max, all in`, links: [["listings", m[1]]], n: []};
+}
+const taskTitle = x => (x.habit && habitDay(x)?.title) || x.title;
+
 const PREP_FR = ["Vérifier le passeport : biométrique, valide 6 mois après le retour", "Choisir le statut : ESTA = 90 jours max et pas de travail payé ; au-delà ou pour être payé → visa (J-1, O-1…)", "Faire la demande d'ESTA (ou de visa) sur le site officiel uniquement", "Souscrire une assurance santé voyage qui couvre les frais médicaux aux USA", "Acheter les billets d'avion (aller + retour dans les 90 jours)", "Carte bancaire sans frais à l'étranger + prévenir la banque des dates", "eSIM ou forfait US (données + numéro américain pour les rendez-vous)", "Copies numériques des papiers (passeport, ESTA, assurance) dans le cloud", "Imprimer l'adresse du premier logement + le billet retour (douane)", "Enregistrement en ligne du vol + vérifier le poids des bagages", "Définir quartiers visés, budget loyer et dates (sublet 3 mois)", "S'inscrire aux sites/groupes de sublets et créer des alertes", "Épingler 10 annonces sur la carte Appleworm", "Contacter 5 propriétaires, demander une visite vidéo", "Réserver le logement (ou au moins les 2 premières semaines) — jamais de virement sans visite", "Lister 30 personnes à contacter dans l'onglet « À contacter » (prods, réals, techniciens, agents)", "Mettre à jour CV anglais, showreel, site et LinkedIn (localisation : New York)", "Écrire un message d'approche court en anglais (qui je suis / ce que je demande / ce que j'offre)", "Demander à mon réseau en France des présentations à des gens de NYC", "Première vague : 10 messages de prise de contact", "Cartes de visite / QR code vers le showreel", "Deuxième vague : 10 messages + relances de la première", "Adhérer à 1–2 réseaux pros (The Gotham, communauté française du cinéma à NYC…)", "Caler 5 cafés / visios pour la première semaine sur place", "Relancer tous les « contactés » sans réponse", "Confirmer les RDV de la première semaine (date, lieu épinglé)", "S'abonner aux newsletters : Film at Lincoln Center, IFC Center, MoMA Film, Anthology, BAM, L'Alliance", "Repérer les festivals pendant le séjour et les mettre dans l'agenda", "Repérer les projections gratuites / RSVP (bibliothèques, L'Alliance, écoles de cinéma)", "S'inscrire aux événements qui demandent un RSVP (onglet Agenda : ceux qui tremblent)", "Préparer la première semaine : 1 événement réseau + 2 projections", "Inventaire du matos vidéo + liste de ce qui manque", "Factures / liste de série du matériel pour la douane (carnet ATA si usage pro)", "Assurance du matériel à l'étranger", "Adaptateurs US, chargeurs, cartes mémoire, disque de sauvegarde", "Batteries lithium : en cabine uniquement, vérifier les Wh autorisés", "Tester tout le matos, nettoyer capteurs et objectifs", "Charger toutes les batteries, formater les cartes", "Fixer le budget total et les dates dans Appleworm (⚙)", "Prévoir la caution et le premier loyer + une réserve d'urgence", "Retirer un peu de dollars pour l'arrivée (MetroCard/OMNY, taxi)", "Envoyer 2 messages de prise de contact", "Faire 1 relance", "Repérer 1 événement et l'ajouter à l'agenda", "10 min de veille sur les annonces de logement"];   // anciens titres français (pour les traduire)
 function prepDaysLeft() { return daysBetween(today(), S.settings.start); }
 /* jours de fête : pas de tâche (0) ou une seule (1) ; période où l'on ne joint personne */
@@ -218,7 +327,7 @@ function postDay() {
   const tasks = prep.filter(x => x.habit || (x.done ? x.doneOn === t : prepDue(x) <= t));
   const people = live(S.people).filter(p => p.due && p.due <= t && p.status !== "done");
   const msg = JSON.stringify({day: t, done: tasks.filter(isDone).length, total: tasks.length + people.length,
-    left: [...people.map(p => (p.status === "todo" ? "Reach out to " : p.status === "meet" ? "Meet " : "Follow up with ") + p.name), ...tasks.filter(x => !isDone(x)).map(x => x.title)]});
+    left: [...people.map(p => (p.status === "todo" ? "Reach out to " : p.status === "meet" ? "Meet " : "Follow up with ") + p.name), ...tasks.filter(x => !isDone(x)).map(taskTitle)]});
   if (msg !== _dayMsg) { _dayMsg = msg; window.chrome.webview.postMessage(msg); }
 }
 setInterval(postDay, 1500);
@@ -255,11 +364,12 @@ function renderPrep() {
   const row = x => {
     const c = PREP_CATS[x.cat] || PREP_CATS.admin, done = isDone(x), due = !x.habit && prepDue(x);
     const late = due && !done && (due < t || prepSchedule().late.includes(x.id));
+    const hd = x.habit && habitDay(x);   // version du jour d'une tâche quotidienne
     return `<div class="ptask ${done ? "done" : ""}" style="--cc:${c.c}">
       <button class="check ${done ? "on" : ""}" onclick="togglePrep('${x.id}')">${done ? "✓" : ""}</button>
-      <div class="grow" onclick="prepSheet('${x.id}')"><div class="pt">${esc(x.title)}</div>
-        <div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ every day</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "overdue · " : "past deadline · ") : ""}${fmtDay(due)}</span>`}
-        ${x.url ? `<a class="tag" href="${esc(extUrl(x.url))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">link ↗</a>` : ""}
+      <div class="grow" onclick="prepSheet('${x.id}')"><div class="pt">${esc(hd ? hd.title : x.title)}</div>
+        ${hd?.sub && !done ? `<div class="faint" style="font-size:12.5px;margin:3px 0 5px">${hd.sub.map(esc).join("<br>")}</div>` : ""}<div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ every day</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "overdue · " : "past deadline · ") : ""}${fmtDay(due)}</span>`}
+        ${(hd ? hd.links : x.url ? [["link", x.url]] : []).map(([n, u]) => `<a class="tag" href="${esc(extUrl(u))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(n)} ↗</a>`).join("")}
         ${sprintMins(x) && !done ? `<button class="tag sprint-go" onclick="event.stopPropagation();startSprint('${x.id}')">⏱ Sprint ${sprintMins(x)} min</button>` : ""}</div></div></div>`;
   };
   const relRow = p => `<div class="ptask" style="--cc:#FA114F">
@@ -305,8 +415,10 @@ function togglePrep(id) {
   const x = S.prep.find(p => p.id === id); if (!x) return;
   if (x.habit) {
     const days = new Set(x.doneDays || []), t = today();
-    days.has(t) ? days.delete(t) : days.add(t);
-    upsert("prep", {...x, doneDays: [...days].filter(d => d >= addDays(t, -120))});
+    const log = {...(x.log || {})}, hd = habitDay(x);
+    if (days.has(t)) { days.delete(t); delete log[t]; }
+    else { days.add(t); if (hd) log[t] = {title: hd.title, n: hd.n}; }   // retient ce qui a été fait : pas deux fois la même boîte
+    upsert("prep", {...x, log, doneDays: [...days].filter(d => d >= addDays(t, -120))});
   } else upsert("prep", {...x, done: !x.done, doneOn: !x.done ? today() : ""});
   const r = S.prep.find(p => p.id === id);
   if (isDone(r)) congrats();
