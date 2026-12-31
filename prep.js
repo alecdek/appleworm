@@ -24,7 +24,7 @@ const PREP_PLAN = [
   ["admin", 14, 3, "Digital copies of documents (passport, ESTA, insurance) in the cloud"],
   ["admin", 7, 2, "Border folder: return flight Mar 11, accommodation, proof of funds for 6 weeks (printed + offline)"],
   ["admin", 1, 0, "Online check-in + check baggage weight"],
-  ["logement", 60, 28, "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)"],
+  ["logement", 60, 28, "Pick 2 or 3 neighborhoods for the sublet, Feb 3 → Mar 11 (rent cap set: $1,300 / month, bills included)"],
   ["logement", 60, 28, "Join sublet sites/groups and set up alerts", "https://www.listingsproject.com/"],
   ["logement", 50, 26, "Look at the 10 sublets pinned on the map (Dec 29 selection), keep your 6 favorites", "https://www.craigslist.org/search/area/newyork?cat=sub"],
   ["logement", 28, 22, "Message 10 sublets free from Feb 3: ask to visit between Jan 30 and Feb 2", ""],
@@ -122,7 +122,7 @@ Thanks!`,
 Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)", "Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
 const PREP_HABITS = [
   ["reseau", "Contact 2 independent production companies"],
   ["reseau", "Do 1 follow-up"],
@@ -166,7 +166,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "15";
+  const v = "16";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
