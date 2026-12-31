@@ -1219,6 +1219,34 @@ if (!localStorage.getItem(KEY + ":insurPaid")) {
   persist();
 }
 
+/* L'Alliance New York : 4 billets pris le 31 déc. 2026 (événements, dépense, tâche, une fois) */
+if (!localStorage.getItem(KEY + ":fiafBooked")) {
+  localStorage.setItem(KEY + ":fiafBooked", "1");
+  const stamp = 1798722000000, tk4 = "\nTicket (QR code) in « Projet New York » > Billets, and in Gmail.";
+  const at = {address: "L'Alliance New York, 22 E 60th St, Manhattan", lat: 40.7640, lng: -73.9706, reg: "yes", registered: true, updated: stamp};
+  [
+    {...at, id: "fiaf-panel", title: "Pro panel: The Leap to Features & Series", date: "2027-02-04", time: "17:30", end: "18:45", type: "Masterclass / talk",
+      url: "https://lallianceny.org/event/next-big-step-professional-panel-af27/", note: "Free, booked. Le Skyroom, 8th floor. With Anca Damian, Quentin Rigaux and Christine Noël: from an idea, script or short to a feature or a series." + tk4},
+    {...at, id: "fiaf-speakeasy", title: "Animation Speak/Easy", date: "2027-02-04", time: "19:00", end: "21:00", type: "Networking night",
+      url: "https://lallianceny.org/event/animation-speak-easy-2027/", note: "Free, booked. Tinker Auditorium, same building, right after the panel. Three guest artists each show a short that inspires them, then discussion and drinks." + tk4},
+    {...at, id: "fiaf-starseed", title: "First Look: Starseed (Anca Damian)", date: "2027-02-07", time: "13:45", end: "15:00", type: "Masterclass / talk",
+      url: "https://lallianceny.org/event/first-look-starseed/", note: "Free, booked. Le Skyroom, 8th floor. The director shows images and clips of her new feature." + tk4},
+    {...at, id: "fiaf-mountain-pass", title: "Mountain Pass / Passe montagne (J.-F. Stévenin, 1978)", date: "2027-03-02", time: "19:00", end: "21:00", type: "Screening",
+      address: "Florence Gould Theater, 55 E 59th St, Manhattan", lat: 40.7634, lng: -73.9712, url: "https://lallianceny.org/event/mountain-pass/",
+      note: "Booked, paid $8.60 (28 & under price: bring ID). 108 min, introduced by the series curators." + tk4}
+  ].forEach(e => { if (!S.events.some(x => x.id === e.id)) S.events.push(e); });
+  if (!S.expenses.some(e => e.id === "exp-fiaf"))
+    S.expenses.push({id: "exp-fiaf", date: "2026-12-31", currency: "USD", amount: 8.6, cat: "cine", spread: 1, note: "L'Alliance New York: Mountain Pass ticket, Mar 2", updated: stamp});
+  const tk = S.prep.find(x => !x.deleted && !x.done && /Book Animation First/.test(x.title || ""));
+  if (tk) { tk.done = true; tk.doneOn = "2026-12-31"; tk.updated = Math.max((tk.updated || 0) + 1, stamp); }
+  const af = S.events.find(e => e.id === "sugg-animation-first" && !e.deleted);
+  if (af && /^On sale now\./.test(af.note || "")) {
+    af.note = "Booked: Feb 4 pro panel + Speak/Easy, Feb 7 Starseed. Not booked: opening (Feb 2, Persepolis), centerpiece (Feb 5) and closing (Feb 7), paid, each with a reception or party. Also free with RSVP: First Look: The Wolf, Sun Feb 7, 3:45 PM, just after Starseed.";
+    af.updated = Math.max((af.updated || 0) + 1, stamp);
+  }
+  persist();
+}
+
 /* ------------------------------------------------------------------ compte à rebours jusqu'au départ */
 function tickCountdown() {
   const s = S.settings, el = $("#countdown"); if (!el) return;
