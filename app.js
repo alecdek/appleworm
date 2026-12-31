@@ -770,7 +770,7 @@ function ring(frac, color, size = 74) {
 function budgetToday() {
   const s = S.settings, t = today(), al = allocations(), total = +s.total || 0, nDays = daysBetween(s.start, s.end) + 1;
   const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
-  const before = Object.entries(al).filter(([d]) => d !== t).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir
+  const before = Object.entries(al).filter(([d]) => d !== t || t < s.start).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir
   return {daily: total / nDays, avail: Math.max(0, (total - before) / daysLeftIncl), spent: al[t] || 0};
 }
 function renderBudget() {
@@ -779,7 +779,7 @@ function renderBudget() {
   const spent = Object.values(al).reduce((a, b) => a + b, 0);
   const elapsed = Math.min(nDays, Math.max(0, daysBetween(s.start, t) + 1)), left = Math.max(1, nDays - Math.max(0, elapsed - (al[t] ? 1 : 0)));
   const daysLeftIncl = Math.max(1, daysBetween(t < s.start ? s.start : t, s.end) + 1);
-  const committed = Object.entries(al).filter(([d]) => d !== t).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir (solde de l'auberge…)
+  const committed = Object.entries(al).filter(([d]) => d !== t || t < s.start).reduce((a, [, v]) => a + v, 0);   // déjà dépensé + déjà engagé pour les jours à venir (solde de l'auberge…)
   const todayBudget = Math.max(0, (total - committed) / daysLeftIncl);
   const spentToDate = Object.entries(al).filter(([d]) => d <= t).reduce((a, [, v]) => a + v, 0);
   const todaySpent = al[t] || 0, preTrip = Object.entries(al).filter(([d]) => d < s.start).reduce((a, [, v]) => a + v, 0),   // payé avant le départ (vol…) : compté une fois, pas dans la moyenne par jour
@@ -1188,6 +1188,19 @@ if (!localStorage.getItem(KEY + ":hostelBooked")) {
     ev.note = "Booked on Dec 31 (Hostelworld): bed in a 4-bed male dorm with bathroom. Deposit paid, $209.72 left to pay at the desk (card or cash).\nFree cancellation until Jan 27, 4:59 AM New York time (so Jan 26 at the latest, to be safe).\nCheck-in from 3 PM, check-out by noon, desk open 24 h. Bring your passport, a medium/large padlock and toiletries; linen and one towel are provided. 14 nights max in 30 days, no breakfast.\nFrom JFK: AirTrain to Jamaica, then E train to 23rd St."; }
   const tk = S.prep.find(x => !x.deleted && !x.done && /^Book Chelsea International Hostel/.test(x.title || ""));
   if (tk) { tk.done = true; tk.doneOn = "2026-12-31"; up(tk); }
+  persist();
+}
+
+/* ESTA demandée et payée le 31 déc. 2026 : frais au budget, tâche cochée, réponse à vérifier (une fois) */
+if (!localStorage.getItem(KEY + ":estaPaid")) {
+  localStorage.setItem(KEY + ":estaPaid", "1");
+  const stamp = 1798715600000;
+  if (!S.expenses.some(e => e.id === "exp-esta" || !e.deleted && /esta/i.test(e.note || "")))
+    S.expenses.push({id: "exp-esta", date: "2026-12-31", currency: "USD", amount: 40.62, cat: "autre", spread: 1, note: "ESTA application fee", updated: stamp});
+  const tk = S.prep.find(x => !x.deleted && !x.done && /^Apply for the ESTA/.test(x.title || ""));
+  if (tk) { tk.done = true; tk.doneOn = "2026-12-31"; tk.updated = Math.max((tk.updated || 0) + 1, stamp); }
+  if (!S.prep.some(x => x.id === "esta-status")) S.prep.push({id: "esta-status", cat: "admin", title: "Check that the ESTA is approved (no email is sent), then save the page in « Projet New York » > ESTA", url: "https://esta.cbp.dhs.gov/", due: "2027-01-03",
+    note: "Paid on Dec 31, status « Authorization pending ». Check ESTA Status > Individual: application number (or passport details), date of birth. The answer usually comes within 72 hours.", updated: stamp});
   persist();
 }
 
