@@ -204,6 +204,20 @@ function prepFeasibility() {
 }
 const isDone = t => t.habit ? (t.doneDays || []).includes(today()) : !!t.done;
 
+/* Liste du jour transmise à Appleworm.exe (rien sur iPhone) : Gyoshido attend qu'elle soit finie pour s'ouvrir */
+let _dayMsg = "";
+function postDay() {
+  if (!window.chrome?.webview) return;
+  prepSeed();
+  const t = today(), prep = live(S.prep);
+  const tasks = prep.filter(x => x.habit || (x.done ? x.doneOn === t : prepDue(x) <= t));
+  const people = live(S.people).filter(p => p.due && p.due <= t && p.status !== "done");
+  const msg = JSON.stringify({day: t, done: tasks.filter(isDone).length, total: tasks.length + people.length,
+    left: [...people.map(p => (p.status === "todo" ? "Reach out to " : p.status === "meet" ? "Meet " : "Follow up with ") + p.name), ...tasks.filter(x => !isDone(x)).map(x => x.title)]});
+  if (msg !== _dayMsg) { _dayMsg = msg; window.chrome.webview.postMessage(msg); }
+}
+setInterval(postDay, 1500);
+
 let prepFilter = localStorage.getItem(KEY + ":prepf") || "all";
 function renderPrep() {
   prepSeed();
