@@ -122,10 +122,10 @@ Thanks!`,
 Ask each one: a full-time internship (32 h/week minimum for the J-1), starting July 1, 2027 (July 16 at the latest), open to graduates?
 More names: end credits of recent indie films shot in New York, festival line-ups (Winter Film Festival, Tribeca, Rooftop Films).`};
 /* anciens titres du plan sur des tâches à date fixe : remplacés seulement s'ils n'ont pas été modifiés à la main */
-const PREP_OLD = ["🎟️ Reserve LitFilm on Jan 30 (free, reservation required): check if it is open", "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)", "Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages"];
+const PREP_OLD = ["🎟️ Reserve LitFilm on Jan 30 (free, reservation required): check if it is open", "Pick neighborhoods and rent cap for a 5-week sublet: Feb 3 → Mar 11 (36 nights)", "Pin 10 listings on the Appleworm map", "Pick neighborhoods and rent cap for a 6-week sublet: Jan 29 → Mar 11 (42 nights)", "Contact 5 landlords, ask for a video tour", "Book housing for Jan 29 → Mar 11 (or at least the first 2 weeks) — never wire money without a tour", "Week 3 goal: shortlist 5 production companies open to hosting a J-1 intern later", "Week 5 goal: one company ready to host you, confirmed by email, before leaving", "Week 1 goal: 4 coffee chats + 2 screenings, everyone you met logged in People", "Week 2 goal: 8 coffees in total + outreach wave 3 (15 people, ask each coffee for 2 intros)", "Week 3 goal: shortlist 5 companies open to hosting a J-1 intern", "Week 4 goal: second meeting with your top 3 hosts, intro call with the sponsor", "Week 5 goal: one written internship offer (or a firm yes) before leaving", "Send 2 outreach messages", "Contact 2 independent production companies", "Do 1 follow-up"];
 const PREP_HABITS = [
-  ["reseau", "Contact 2 independent production companies"],
-  ["reseau", "Do 1 follow-up"],
+  ["reseau", "Contact 3 independent production companies"],
+  ["reseau", "Do 2 follow-ups"],
   ["events", "Find 1 event and add it to the calendar"],
   ["logement", "10 min scanning housing listings", "https://www.craigslist.org/search/area/newyork?cat=sub"],
 ];
@@ -173,7 +173,7 @@ const PRODS = {
     ["BUCK", "animation and design, Brooklyn · contact on their site", "https://www.buck.co/"],
     ["Psyop", "animation, commercials · contact on their site", "https://www.psyop.com/contact/"]]},
   tv: {n: "TV & animation", l: [
-    ["Left/Right", "docuseries and TV, W 19th St · contact on their site", "https://www.leftright.tv/"],
+    ["LEFT", "docuseries and TV (ex Left/Right) · contact on their site", "https://www.leftright.tv/"],
     ["Broadway Video", "comedy, founded by Lorne Michaels · contact on their site", "https://www.broadwayvideo.com/"],
     ["Tribeca Studios", "films, branded content, Greenwich St · jobs and internships page", "https://tribecafilm.com/festival/careers"],
     ["BRIC", "media and arts nonprofit, Brooklyn · bric@bricartsmedia.org", "https://bricartsmedia.org/"],
@@ -201,29 +201,30 @@ const prodFind = n => { for (const k in PRODS) { const c = PRODS[k].l.find(x => 
 const WAVE1 = "2027-01-11";   // avant ce jour, on prépare les messages sans les envoyer
 const dayNo = t => Math.max(0, daysBetween("2026-12-31", t));
 const cutTxt = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
-function prodPick(t) {   // deux boîtes jamais cochées ni déjà contactées dans « People », dans le secteur du jour (ou le suivant s'il est épuisé)
+const PER_DAY = 3;   // viser large : trois boîtes par jour
+function prodPick(t) {   // des boîtes jamais cochées ni déjà contactées dans « People », dans le secteur du jour (ou le suivant s'il est épuisé)
   const h = S.prep.find(x => x.id === "habit-0"), low = s => String(s || "").trim().toLowerCase();
   const seen = new Set(Object.values(h?.log || {}).flatMap(x => x.n || []).map(low));
-  live(S.people).forEach(p => { if (p.status !== "todo") { seen.add(low(p.company)); seen.add(low(p.name)); } });
+  live(S.people).forEach(p => { if (p.status !== "todo" || p.mail) { seen.add(low(p.company)); seen.add(low(p.name)); } });
   if (t < WAVE1) {   // préparation : rien n'est coché « contacté », on avance donc dans la liste selon la date
     const k = PROD_WEEK[dayNo(t) % PROD_WEEK.length]; let nth = 0;
     for (let d = 0; d < dayNo(t); d++) if (PROD_WEEK[d % PROD_WEEK.length] === k) nth++;
-    const l = PRODS[k].l.filter(c => !seen.has(low(c[0]))).slice(nth * 2, nth * 2 + 2);
+    const l = PRODS[k].l.filter(c => !seen.has(low(c[0]))).slice(nth * PER_DAY, (nth + 1) * PER_DAY);
     if (l.length) return {sec: PRODS[k], l};
   }
   for (let i = 0; i < PROD_WEEK.length; i++) {
-    const sec = PRODS[PROD_WEEK[(dayNo(t) + i) % PROD_WEEK.length]], l = sec.l.filter(c => !seen.has(low(c[0]))).slice(0, 2);
+    const sec = PRODS[PROD_WEEK[(dayNo(t) + i) % PROD_WEEK.length]], l = sec.l.filter(c => !seen.has(low(c[0]))).slice(0, PER_DAY);
     if (l.length) return {sec, l};
   }
   return null;
 }
 function habitDay(x, t = today()) {   // {title, sub, links, n} du jour, ou null si la tâche n'est pas (ou plus) une des quatre du plan
-  const i = PREP_HABITS.findIndex((h, k) => x.id === "habit-" + k && x.title === h[1]); if (i < 0) return null;
+  const i = PREP_HABITS.findIndex((h, k) => x.id === "habit-" + k && (x.title === h[1] || PREP_OLD.includes(x.title))); if (i < 0) return null;
   const old = x.log?.[t]; if (old) return {title: old.title, links: [], n: old.n || []};
   const d = dayNo(t);
   if (i === 0) {
     const p = prodPick(t);
-    if (!p) { const m = PROD_MORE[d % PROD_MORE.length]; return {title: `Contact 2 new companies (${m[2]}): find them ${m[0]}`, links: m[1] ? [["source", m[1]]] : [], n: []}; }
+    if (!p) { const m = PROD_MORE[d % PROD_MORE.length]; return {title: `Contact ${PER_DAY} new companies (${m[2]}): find them ${m[0]}`, links: m[1] ? [["source", m[1]]] : [], n: []}; }
     if (t < WAVE1) return {title: `Prepare your message to ${p.l.map(c => c[0]).join(" + ")} (send from ${fmtDay(WAVE1)})`, sub: p.l.map(c => c[0] + ": " + c[1]), links: p.l.map(c => [c[0], c[2]]), n: []};
     return {title: `Contact ${p.l.length} ${p.sec.n} ${p.l.length > 1 ? "companies" : "company"}: ${p.l.map(c => c[0]).join(" + ")}`, sub: p.l.map(c => c[0] + ": " + c[1]), links: p.l.map(c => [c[0], c[2]]), n: p.l.map(c => c[0])};
   }
@@ -238,12 +239,15 @@ function habitDay(x, t = today()) {   // {title, sub, links, n} du jour, ou null
     const homes = live(S.places).filter(p => p.kind === "logement");
     const ho = !homes.some(p => p.status === "Chosen ✓") && homes.filter(p => p.status === "Contacted" && age(p.updated) >= 7 && !(last(p.name) && daysBetween(last(p.name), t) < 5)).sort((a, b) => a.updated - b.updated)[0];
     if (ho) opts.push({title: `Follow up on housing: ${cutTxt(ho.name, 60)}`, sub: [`No news for ${age(ho.updated)} days: is it still free?`], links: ho.url ? [["listing", ho.url]] : [], n: [ho.name]});
-    if (opts.length) return opts[d % opts.length];
+    if (opts.length) {   // deux relances par jour quand il y en a
+      const a = opts[d % opts.length], b = opts.length > 1 ? opts[(d + 1) % opts.length] : null;
+      return b ? {title: `${a.title} + ${b.title[0].toLowerCase()}${b.title.slice(1)}`, sub: [...a.sub, ...b.sub], links: [...a.links, ...b.links], n: [...a.n, ...b.n]} : a;
+    }
     const h0 = S.prep.find(y => y.id === "habit-0"), nm = h0?.log?.[t]?.n?.[0] || prodPick(t)?.l[0][0], f = nm && prodFind(nm);
     return f ? {title: `Nobody to chase yet: find a producer's name at ${nm} (${f.sector})`, sub: ["A message to a named person gets more answers than a general address."], links: [[nm, f.c[2]]], n: []} : null;
   }
   if (i === 2) { const e = EVENT_DAYS[d % EVENT_DAYS.length]; return {title: `Find 1 event and add it to the calendar: ${e[0]}`, links: [["calendar", e[1]]], n: []}; }
-  const m = HOUSE_DAYS[d % HOUSE_DAYS.length]; return {title: `10 min scanning ${m[0]}: $1,300/month max, all in`, links: [["listings", m[1]]], n: []};
+  const m = HOUSE_DAYS[d % HOUSE_DAYS.length]; return {title: `10 min scanning ${m[0]}: message 2 rooms ($1,300/month max, all in)`, links: [["listings", m[1]]], n: []};
 }
 const taskTitle = x => (x.habit && habitDay(x)?.title) || x.title;
 
@@ -283,7 +287,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "18";
+  const v = "19";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
@@ -339,6 +343,14 @@ function postDay() {
   if (msg !== _dayMsg) { _dayMsg = msg; window.chrome.webview.postMessage(msg); }
 }
 setInterval(postDay, 1500);
+
+/* mail programmé dans Gmail (champ « mail » : date d'envoi, ou « draft ») : la boîte n'est plus proposée, et la fiche passe à « contacté » le jour dit */
+function mailSent() {
+  const t = today(), out = live(S.people).filter(p => p.status === "todo" && /^\d{4}-/.test(p.mail || "") && p.mail <= t);
+  out.forEach(p => { p.status = "sent"; p.mail = ""; p.updated = NOW(); });
+  if (out.length) changed();
+}
+setTimeout(mailSent, 4000); setInterval(mailSent, 6e5);
 
 let showTomorrow = false;   // liste de demain : toujours masquée à l'ouverture
 let prepFilter = localStorage.getItem(KEY + ":prepf") || "all";

@@ -489,7 +489,7 @@ function renderPeople() {
         <button class="tag" style="background:color-mix(in srgb,${st.c} 18%,transparent);color:${st.c};cursor:pointer" onclick="cycleStatus('${p.id}')" title="Change status">${st.n}</button></div>
       ${p.ask || p.offer ? `<div class="qa" onclick="personSheet('${p.id}')" style="cursor:pointer">${p.ask ? `<div class="ask"><b>I want to ask</b>${esc(p.ask)}</div>` : ""}${p.offer ? `<div class="offer"><b>I can offer</b>${esc(p.offer)}</div>` : ""}</div>` : ""}
       ${ch ? `<div class="links">${ch}</div>` : ""}
-      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="${isFollowUp(p) ? "Copy the follow-up message" : "Copy my outreach message"}">📋 ${isFollowUp(p) ? "Follow-up" : "Message"}</button>${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
+      <div class="ft"><button class="tag" onclick="copyApproach('${p.id}')" title="${isFollowUp(p) ? "Copy the follow-up message" : "Copy my outreach message"}">📋 ${isFollowUp(p) ? "Follow-up" : "Message"}</button>${p.mail && p.status === "todo" ? `<span class="tag">✉️ ${p.mail === "draft" ? "draft ready" : "leaves " + fmtDay(p.mail)}</span>` : ""}${due}${place ? `<button class="tag" onclick="focusPin('${place.id}')">📍 ${esc(place.name)}</button>` : ""}${p.via ? `<span class="tag">via ${esc(p.via)}</span>` : ""}</div></div>`;
   }).join("") : `<div class="empty" style="grid-column:1/-1">${live(S.people).length ? "Nobody here." : "Your list is empty.<br>Add the people you want to reach, what you want to ask them and what you can offer."}</div>`;
 }
 function linkTags(p) {
