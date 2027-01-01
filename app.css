@@ -612,3 +612,8 @@ html,body{max-width:100%;overflow-x:clip}
 @keyframes cgFade{from{opacity:0}}
 @keyframes cgLet{from{transform:translateY(60px) scale(.2) rotate(-30deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){ #congrats .cg-txt i,#congrats .cg-sub{animation:none} }
+
+/* bouton « demain » sous la liste du jour */
+.tm-btn{display:block;width:100%;margin:12px 0 4px}
+.tm-btn.on{border-color:var(--cyan)}
+.check.ahead{display:flex;align-items:center;justify-content:center;border-style:dashed;cursor:default;opacity:.6}

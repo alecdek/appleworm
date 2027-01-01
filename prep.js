@@ -340,6 +340,7 @@ function postDay() {
 }
 setInterval(postDay, 1500);
 
+let showTomorrow = false;   // liste de demain : toujours masquée à l'ouverture
 let prepFilter = localStorage.getItem(KEY + ":prepf") || "all";
 function renderPrep() {
   prepSeed();
@@ -369,16 +370,16 @@ function renderPrep() {
       ${next ? `<div class="big" style="font-size:19px;line-height:1.15">${esc(next.title)}</div><div class="sub">${esc(fmtLong(next.date))}${next.time ? " · " + next.time : ""}</div><div class="meta" style="margin-top:6px">${regBtn(next)}</div>`
         : `<div class="sub">Nothing planned. <a href="#" onclick="go('cal');return false">Add →</a></div>`}</div>`;
 
-  const row = x => {
-    const c = PREP_CATS[x.cat] || PREP_CATS.admin, done = isDone(x), due = !x.habit && prepDue(x);
+  const row = (x, day) => {   // day : le lendemain (aperçu) ; une tâche quotidienne ne s'y coche pas
+    const ahead = x.habit && typeof day === "string", c = PREP_CATS[x.cat] || PREP_CATS.admin, done = !ahead && isDone(x), due = !x.habit && prepDue(x);
     const late = due && !done && (due < t || prepSchedule().late.includes(x.id));
-    const hd = x.habit && habitDay(x);   // version du jour d'une tâche quotidienne
+    const hd = x.habit && habitDay(x, ahead ? day : t);   // version du jour d'une tâche quotidienne
     return `<div class="ptask ${done ? "done" : ""}" style="--cc:${c.c}">
-      <button class="check ${done ? "on" : ""}" onclick="togglePrep('${x.id}')">${done ? "✓" : ""}</button>
+      ${ahead ? `<div class="check ahead" title="Opens tomorrow">↻</div>` : `<button class="check ${done ? "on" : ""}" onclick="togglePrep('${x.id}')">${done ? "✓" : ""}</button>`}
       <div class="grow" onclick="prepSheet('${x.id}')"><div class="pt">${esc(hd ? hd.title : x.title)}</div>
         ${hd?.sub && !done ? `<div class="faint" style="font-size:12.5px;margin:3px 0 5px">${hd.sub.map(esc).join("<br>")}</div>` : ""}<div class="meta"><span class="tag pcat">${c.e} ${c.n}</span>${x.habit ? `<span class="tag">↻ every day</span>` : `<span class="tag ${late ? "late" : ""}">${late ? (due < t ? "overdue · " : "past deadline · ") : ""}${fmtDay(due)}</span>`}
         ${(hd ? hd.links : x.url ? [["link", x.url]] : []).map(([n, u]) => `<a class="tag" href="${esc(extUrl(u))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(n)} ↗</a>`).join("")}
-        ${sprintMins(x) && !done ? `<button class="tag sprint-go" onclick="event.stopPropagation();startSprint('${x.id}')">⏱ Sprint ${sprintMins(x)} min</button>` : ""}</div></div></div>`;
+        ${sprintMins(x) && !done && !ahead ? `<button class="tag sprint-go" onclick="event.stopPropagation();startSprint('${x.id}')">⏱ Sprint ${sprintMins(x)} min</button>` : ""}</div></div></div>`;
   };
   const relRow = p => `<div class="ptask" style="--cc:#FA114F">
       <button class="check" title="Done" onclick="relDone('${p.id}')"></button>
@@ -390,8 +391,13 @@ function renderPrep() {
       <div class="grow" onclick="eventSheet('${e.id}')"><div class="pt">${esc(e.title)}</div>
         <div class="meta">${e.time ? `<span class="tag">${e.time}</span>` : ""}${regBtn(e)}${e.lat != null ? `<button class="tag" onclick="event.stopPropagation();go('map');setTimeout(()=>focusPin('${e.id}'),300)">📍 Map</button>` : ""}
         <button class="tag" onclick="event.stopPropagation();metSomeone('${e.id}')">👋 Met${metPeople(e).length ? " · " + metPeople(e).length : ""}</button></div></div></div>`;
-  $("#prep-today").innerHTML = (evNow.map(evRow).join("") + relance.map(relRow).join("") + todayList.map(row).join(""))
+  $("#prep-today").innerHTML = (evNow.map(evRow).join("") + relance.map(relRow).join("") + todayList.map(x => row(x)).join(""))
     || `<div class="empty">Nothing for today. Enjoy.</div>`;
+  // demain : masqué au départ, affiché par le bouton
+  const tm = addDays(t, 1), tmEv = live(S.events).filter(e => e.date <= tm && evLast(e) >= tm), tmRel = live(S.people).filter(p => p.due === tm && p.status !== "done"),
+    tmTasks = [...habits, ...tasks.filter(x => !x.done && prepDue(x) === tm)], tmN = tmEv.length + tmRel.length + tmTasks.length;
+  $("#prep-tomorrow").innerHTML = `<button class="btn tm-btn ${showTomorrow ? "on" : ""}" aria-expanded="${showTomorrow}" onclick="showTomorrow=!showTomorrow;renderPrep()">${showTomorrow ? "Hide tomorrow ▴" : `Show tomorrow · ${tmN} ▾`}</button>`
+    + (showTomorrow ? `<div class="agenda-day">Tomorrow · ${fmtDay(tm)}</div>` + (tmEv.map(evRow).join("") + tmRel.map(relRow).join("") + tmTasks.map(x => row(x, tm)).join("") || `<div class="empty">Nothing planned tomorrow.</div>`) : "");
   // bientôt : 7 prochains jours (événements + relances prévues)
   const soon = [...live(S.events).filter(e => e.date > t && e.date <= addDays(t, 7)).map(e => ({d: e.date, h: `<div class="item" style="--cc:${e.registered ? "#3DFF8A" : "#FFE600"}" onclick="eventSheet('${e.id}')"><div class="badge">${e.registered ? "✅" : "📅"}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${esc(fmtDay(e.date))}${e.time ? " · " + e.time : ""}</div><div class="meta">${regBtn(e)}</div></div></div>`})),
     ...live(S.people).filter(p => p.due > t && p.due <= addDays(t, 7) && p.status !== "done").map(p => ({d: p.due, h: `<div class="item" style="--cc:#FA114F" onclick="personSheet('${p.id}')"><div class="badge">⏰</div><div class="grow"><div class="t">Follow up with ${esc(p.name)}</div><div class="s">${esc(fmtDay(p.due))}</div></div></div>`}))]
@@ -412,7 +418,7 @@ function renderPrep() {
     if (wk !== last) { h += `<div class="agenda-day">${wk}</div>`; last = wk; }
     h += row(x);
   });
-  if (done.length) h += `<div class="agenda-day">Done · ${done.length}</div>` + done.map(row).join("");
+  if (done.length) h += `<div class="agenda-day">Done · ${done.length}</div>` + done.map(x => row(x)).join("");
   $("#prep-list").innerHTML = h || `<div class="empty">All done in this category.</div>`;
 }
 function relDone(id) {   // relance / prise de contact faite : on attend sa réponse (RDV passé → terminé)
