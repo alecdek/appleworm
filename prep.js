@@ -33,7 +33,7 @@ const PREP_PLAN = [
   ["reseau", 60, 22, "Update English CV, reel, website and LinkedIn (location: New York)"],
   ["reseau", 60, 25, "Settings: your name, portfolio link and the outreach message (who you are, why them, 15 min in February)"],
   ["reseau", 50, 20, "Ask my network in France for intros to independent producers in New York", "", 1],
-  ["reseau", 24, 14, "Outreach wave 1: write to 15 independent production companies (📋 Message), ask for a 15-min meeting", "", 1],
+  ["reseau", 18, 14, "Outreach wave 1: write to 15 independent production companies (📋 Message), ask for a 15-min meeting", "", 1],
   ["reseau", 30, 7, "One-page resume / portfolio card (QR to reel) for the coffees"],
   ["reseau", 18, 6, "Outreach wave 2: 15 more companies + first follow-up to wave 1", "", 1],
   ["reseau", 40, 7, "Join 1–2 pro networks (The Gotham, French film community in NYC…)", "https://thegotham.org/"],
@@ -198,12 +198,19 @@ const EVENT_DAYS = [
 const HOUSE_DAYS = [["Craigslist sublets", "https://www.craigslist.org/search/area/newyork?cat=sub"], ["Listings Project", "https://www.listingsproject.com/"],
   ["Craigslist sublets", "https://www.craigslist.org/search/area/newyork?cat=sub"], ["the Facebook group « Les Français de New York »", "https://www.facebook.com/groups/750177135050925/"]];
 const prodFind = n => { for (const k in PRODS) { const c = PRODS[k].l.find(x => x[0] === n); if (c) return {k, sector: PRODS[k].n, c}; } };
+const WAVE1 = "2027-01-11";   // avant ce jour, on prépare les messages sans les envoyer
 const dayNo = t => Math.max(0, daysBetween("2026-12-31", t));
 const cutTxt = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
 function prodPick(t) {   // deux boîtes jamais cochées ni déjà contactées dans « People », dans le secteur du jour (ou le suivant s'il est épuisé)
   const h = S.prep.find(x => x.id === "habit-0"), low = s => String(s || "").trim().toLowerCase();
   const seen = new Set(Object.values(h?.log || {}).flatMap(x => x.n || []).map(low));
   live(S.people).forEach(p => { if (p.status !== "todo") { seen.add(low(p.company)); seen.add(low(p.name)); } });
+  if (t < WAVE1) {   // préparation : rien n'est coché « contacté », on avance donc dans la liste selon la date
+    const k = PROD_WEEK[dayNo(t) % PROD_WEEK.length]; let nth = 0;
+    for (let d = 0; d < dayNo(t); d++) if (PROD_WEEK[d % PROD_WEEK.length] === k) nth++;
+    const l = PRODS[k].l.filter(c => !seen.has(low(c[0]))).slice(nth * 2, nth * 2 + 2);
+    if (l.length) return {sec: PRODS[k], l};
+  }
   for (let i = 0; i < PROD_WEEK.length; i++) {
     const sec = PRODS[PROD_WEEK[(dayNo(t) + i) % PROD_WEEK.length]], l = sec.l.filter(c => !seen.has(low(c[0]))).slice(0, 2);
     if (l.length) return {sec, l};
@@ -217,6 +224,7 @@ function habitDay(x, t = today()) {   // {title, sub, links, n} du jour, ou null
   if (i === 0) {
     const p = prodPick(t);
     if (!p) { const m = PROD_MORE[d % PROD_MORE.length]; return {title: `Contact 2 new companies (${m[2]}): find them ${m[0]}`, links: m[1] ? [["source", m[1]]] : [], n: []}; }
+    if (t < WAVE1) return {title: `Prepare your message to ${p.l.map(c => c[0]).join(" + ")} (send from ${fmtDay(WAVE1)})`, sub: p.l.map(c => c[0] + ": " + c[1]), links: p.l.map(c => [c[0], c[2]]), n: []};
     return {title: `Contact ${p.l.length} ${p.sec.n} ${p.l.length > 1 ? "companies" : "company"}: ${p.l.map(c => c[0]).join(" + ")}`, sub: p.l.map(c => c[0] + ": " + c[1]), links: p.l.map(c => [c[0], c[2]]), n: p.l.map(c => c[0])};
   }
   if (i === 1) {
@@ -275,7 +283,7 @@ function prepSchedule() {
 }
 function prepDue(t) { return t.due || prepSchedule().due[t.id] || today(); }
 function prepSeed() {   // le plan type est ajouté une fois (identifiants fixes : pas de doublon entre l'iPhone et le PC), puis tenu à jour
-  const v = "17";
+  const v = "18";
   // anciennes dates prévues de chaque étape à date fixe (une date mise à la main n'est pas touchée)
   const OLD_DUE = {43: ["02-16", "03-03"], 44: ["02-20", "03-06", "04-05"], 45: ["03-10", "03-20", "05-03"], 46: ["03-25", "04-05", "05-24"], 47: ["04-15", "04-26", "06-14"],
     48: ["04-30", "05-11", "07-06"], 49: ["05-25", "06-01", "08-26"], 64: ["06-01"], 51: ["02-08"], 55: ["03-01"]};
