@@ -1,6 +1,7 @@
 /* Hors ligne : appli + carte de New York entière (carte/nyc.pmtiles) gardées sur l'appareil. */
-const V = "appleworm-45", MAP = "appleworm-carte-1";
-const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png", "icons/cat1.png", "icons/cat2.png",
+const V = "appleworm-46", MAP = "appleworm-carte-1";
+const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "touf.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png", 
+  "touf/cone.webp", "touf/dream.webp", "touf/hero.webp", "touf/kid.webp", "touf/long.webp", "touf/lounge.webp", "touf/nap.webp", "touf/paws.webp", "touf/proud.webp", "touf/roar.webp", "touf/sink.webp", "touf/sit.webp", "touf/sofa.webp", "touf/stare.webp", "touf/throne.webp", "touf/tilt.webp", "touf/window.webp",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js"];
 const FONTS = ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"].flatMap(f => ["0-255", "256-511", "8192-8447"].map(r => `carte/fonts/${f}/${r}.pbf`));
 self.addEventListener("install", e => {
