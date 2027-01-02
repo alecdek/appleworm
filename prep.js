@@ -353,6 +353,7 @@ function mailSent() {
 setTimeout(mailSent, 4000); setInterval(mailSent, 6e5);
 
 let showTomorrow = false;   // liste de demain : toujours masquée à l'ouverture
+function hideTomorrow() { showTomorrow = false; }   // nouveau jour (app.js)
 let prepFilter = localStorage.getItem(KEY + ":prepf") || "all";
 function renderPrep() {
   prepSeed();

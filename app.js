@@ -921,7 +921,7 @@ const Sync = {
     } else if (h.get("error") && h.get("state") === "appleworm") { this.error = h.get("error"); history.replaceState(null, "", location.pathname + location.search); }
     try { const t = JSON.parse(localStorage.getItem(KEY + ":tok") || "null"); if (t && t.exp > NOW() + 60e3) { this.token = t.v; this.exp = t.exp; } } catch (e) {}
     this.status();
-    if (this.token) this.run();
+    if (this.linked) this.run();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.run(); });
     setInterval(() => { if (!document.hidden) this.run(); }, 90e3);
   },
@@ -937,6 +937,30 @@ const Sync = {
   saveToken(tok, sec) {
     this.token = tok; this.exp = NOW() + (sec - 60) * 1000; this.error = "";
     localStorage.setItem(KEY + ":tok", JSON.stringify({v: this.token, exp: this.exp})); localStorage.setItem(KEY + ":g", "1");
+  },
+  // l'accès donné par Google ne dure qu'une heure : on en redemande un sans rien afficher, tant que le compte est connecté dans ce navigateur
+  renewing: null, wait: 0,
+  renew() {
+    if (!this.linked || !this.configured || !navigator.onLine || NOW() < this.wait) return Promise.resolve(false);
+    return this.renewing || (this.renewing = this.askSilently().then(h => {
+      const ok = !!h?.get("access_token") && this.linked;
+      if (ok) { this.saveToken(h.get("access_token"), +h.get("expires_in") || 3600); this.wait = 0; }
+      else this.wait = NOW() + (h ? 10 : 2) * 60e3;   // refus de Google : inutile d'insister ; pas de réponse : réseau lent
+      return ok;
+    }).finally(() => { this.renewing = null; }));
+  },
+  askSilently() {
+    return new Promise(done => {
+      const f = document.createElement("iframe"), t0 = NOW(); f.hidden = true;
+      f.src = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: location.origin + location.pathname,
+        response_type: "token", scope: this.scope, state: "appleworm-silent", prompt: "none"});
+      document.body.append(f);
+      const iv = setInterval(() => {
+        let h = null; try { h = new URLSearchParams(f.contentWindow.location.hash.slice(1)); } catch (e) {}   // encore chez Google : illisible
+        const got = h && h.get("state") === "appleworm-silent" && (h.get("access_token") || h.get("error"));
+        if (got || NOW() - t0 > 12e3) { clearInterval(iv); f.remove(); done(got ? h : null); }
+      }, 100);
+    });
   },
   // appli installée sur l'écran d'accueil de l'iPhone : les fenêtres pop-up de Google n'y reviennent pas → redirection
   get iosApp() { return navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia("(display-mode: standalone)").matches); },
@@ -983,7 +1007,10 @@ const Sync = {
     return r;
   },
   async run() {
-    if (!this.token || this.exp < NOW()) { this.token = null; this.status(); return; }
+    if (!this.token || this.exp < NOW() + 5 * 60e3) {
+      const p = this.renew(); this.status(); await p;
+      if (!this.token || this.exp < NOW()) { this.token = null; this.status(); return; }
+    }
     if (this.busy) return this.soon();
     this.busy = true; this.status();
     try {
@@ -1016,8 +1043,8 @@ const Sync = {
   },
   status() {
     const dot = $("#sync-dot"), lbl = $("#sync-lbl");
-    dot.className = "dot " + (this.busy ? "busy" : this.error ? "err" : this.token ? "on" : "");
-    lbl.textContent = this.busy ? "Syncing…" : this.error ? "Sync error" : this.token ? (this.last ? "Synced" : "Google connected")
+    dot.className = "dot " + (this.busy || this.renewing ? "busy" : this.error ? "err" : this.token ? "on" : "");
+    lbl.textContent = this.busy || this.renewing ? "Syncing…" : this.error ? "Sync error" : this.token ? (this.last ? "Synced" : "Google connected")
       : this.linked ? "Reconnect Google" : "On this device";
   }
 };
@@ -1334,6 +1361,23 @@ function tickCountdown() {
   el.innerHTML = `<span class="cd-l">${lbl === "Takeoff in" ? "✈️" : "🗽"} ${lbl}</span><span class="cd-n num"><b style="--n:${String(d).length}">${d}</b><small>d</small><b>${pad(h)}</b><small>h</small><b>${pad(m)}</b><small>m</small><b class="cd-s">${pad(sec)}</b><small class="cd-s">s</small></span>`;
 }
 setInterval(tickCountdown, 1000);
+
+/* pas de zoom de la page : pincement (pavé tactile, iPhone), Ctrl + molette, Ctrl +/−/0. La carte reçoit ses gestes avant et zoome toujours. */
+addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});
+for (const g of ["gesturestart", "gesturechange"]) document.addEventListener(g, e => e.preventDefault(), {passive: false});
+document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable && !e.target.closest?.("#map")) e.preventDefault(); }, {passive: false});
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0", "_"].includes(e.key) || (e.ctrlKey && /^Numpad(Add|Subtract|0)$/.test(e.code))) e.preventDefault(); });
+
+/* l'appli reste ouverte des jours entiers : à minuit (ou au réveil du PC), tout l'écran passe au jour suivant */
+let shownDay = today();
+function newDay() {
+  const t = today(); if (t === shownDay) return;
+  if (calMonth === shownDay.slice(0, 7)) calMonth = t.slice(0, 7);
+  shownDay = t; if (window.hideTomorrow) hideTomorrow();
+  render(); refreshRate();
+}
+setInterval(newDay, 1000);
+document.addEventListener("visibilitychange", newDay);
 
 /* ------------------------------------------------------------------ démarrage */
 go(TABS.some(t => t.id === tab) ? tab : "map");

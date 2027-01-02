@@ -617,3 +617,10 @@ html,body{max-width:100%;overflow-x:clip}
 .tm-btn{display:block;width:100%;margin:12px 0 4px}
 .tm-btn.on{border-color:var(--cyan)}
 .check.ahead{display:flex;align-items:center;justify-content:center;border-style:dashed;cursor:default;opacity:.6}
+
+/* une appli, pas une page web : pas de zoom (la carte garde le sien), pas de sélection de texte sur les commandes ni d'image qui se détache */
+html,body{touch-action:pan-x pan-y}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,nav,header,h1,h2,h3,.tag,.pill,#countdown{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg{-webkit-user-drag:none}
+@media (max-width:820px){input,select,textarea{font-size:16px !important}}   /* en dessous, l'iPhone zoome tout seul sur le champ */

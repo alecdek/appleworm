@@ -1,5 +1,5 @@
 /* Hors ligne : appli + carte de New York entière (carte/nyc.pmtiles) gardées sur l'appareil. */
-const V = "appleworm-48", MAP = "appleworm-carte-1";
+const V = "appleworm-49", MAP = "appleworm-carte-1";
 const SHELL = ["./", "index.html", "app.css", "app.js", "prep.js", "touf.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/icon-512.png", 
   "touf/cone.webp", "touf/dream.webp", "touf/hero.webp", "touf/kid.webp", "touf/long.webp", "touf/lounge.webp", "touf/nap.webp", "touf/paws.webp", "touf/proud.webp", "touf/roar.webp", "touf/sink.webp", "touf/sit.webp", "touf/sofa.webp", "touf/stare.webp", "touf/throne.webp", "touf/tilt.webp", "touf/window.webp",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js"];
